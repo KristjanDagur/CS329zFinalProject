@@ -16,14 +16,6 @@
   "n": 10
  },
  {
-  "dataset": "verified",
-  "method": "search",
-  "accuracy": 0.8,
-  "cost": 0.05437453,
-  "time": 22.406758674999992,
-  "n": 10
- },
- {
   "dataset": "banking77",
   "method": "current",
   "accuracy": 0.95,
