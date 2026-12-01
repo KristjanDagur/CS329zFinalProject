@@ -1,3 +1,88 @@
+# Fixed retrieval on BANKING77 — completed December 1, 2026
+
+**Status:** Rami with Codex completed the evidence-matched follow-up on `rami` ([draft PR #3](https://github.com/KristjanDagur/CS329zFinalProject/pull/3)). On 1,540 frozen utterances (20 per intent), eight shared BM25 examples increased Jev accuracy from **84.16% to 91.30%** and one-call Sol from **88.25% to 94.16%**. The native retrieval agent scored **93.38%**, including twelve startup timeouts before any model calls. One-call Sol with retrieval and the agent both scored **94.11%** on the remaining 1,528 paired examples (intent-cluster 95% interval for the difference −0.59 to +0.59 percentage points). One-call Sol with retrieval cost **$0.001439 per query**, 86.72% less than the agent's $0.010833 (paired bootstrap 95% CI 86.57% to 86.84%). Jev with the same examples cost $0.000175 per query and scored 2.86 points below Sol. The support-trained local TF-IDF linear SVM scored 90.00%.
+
+In 30 fresh serial development trials per condition after workspace warmup, median wall times were **0.35 s** for Jev with fixed retrieval, **1.92 s** for one-call Sol with fixed retrieval, and **5.54 s** for the adaptive agent. Repricing recorded Sol tokens at uncached rates gives an estimated 55% saving for fixed retrieval. The follow-up uses the previously examined benchmark and is exploratory. The original failed 5% acceptance-risk certification still applies to the original gate.
+
+**Artifacts and reproduction:** [results and paired intervals](report/retrieval_results.md), [LaTeX paragraph](report/retrieval_results.tex), [accuracy-cost figure](report/retrieval_figures/accuracy_cost.pdf), [machine-readable evidence](retrieval_evidence.json), [design](docs/RETRIEVAL_EXPERIMENT.md), [freeze](retrieval_frozen.json), and [trace archive checksums](retrieval_archive.json). Repeat the analysis from a checkout on Python 3.12:
+
+```bash
+python3 -m pip install -r requirements-retrieval.txt
+python3 intent_probe.py prepare
+python3 -m tarfile -e intent_runs.tar.xz .
+python3 -m tarfile -e retrieval_runs.tar.xz .
+python3 retrieval_analysis.py
+```
+
+Data preparation downloads the pinned public dataset if absent. The 8.4 MB follow-up archive contains 59,075 byte-verified files. A separate checkout reproduced the evidence JSON, Markdown report and LaTeX paragraph byte-for-byte with network access blocked during analysis. Add `--figures` with matplotlib 3.11.2 for the exportable figure. **Exact next action:** review and insert `\input{retrieval_results.tex}` in the intent Results section of `report/final_report.tex`. Keep this 1,540-example follow-up separate from the full BANKING77 and CLINC150 cascade tables. No active experiment claim or paid job remains.
+
+### December 1 handoff and merge resolution
+
+- `main` at `c2fe997` was merged into `rami` in [commit `942d122`](https://github.com/KristjanDagur/CS329zFinalProject/commit/942d122a4858c3df4dc9987b5b0c7b09a62726c1). The only conflict was [the offline CI workflow](.github/workflows/offline.yml). The resolved workflow adds `test_clinc_probe.py` to the existing coding checks and preserves the BANKING77 data preparation, intent checks, pinned statistics dependencies, significance checks and retrieval checks. Git merged the README automatically and kept both workstreams' handoffs. Future merges should keep both families of checks. The local and published merge trees matched byte-for-byte, all 58 combined unit checks passed, and GitHub checks passed on Python 3.12 and 3.14. `main` remains at `c2fe997` as of this handoff.
+- Main adds [Kristjan's CLINC150 results](clinc_evidence_test.json), the combined figure and [final report draft](report/final_report.tex). The transferred 0.96 threshold gave 97.31% versus 97.38% for the agent on 5,500 utterances, with 75.38% lower billed cost and exact McNemar p=0.4545. The 20-task Verified continuation is recorded as a frozen protocol and sample. Collection stopped during image downloads.
+- The new study reuses the published November freeze (`35cdc6b`, signature `2208f87a33c87fd1`). December preflight matched the model revisions, prices, frozen sources and OpenCode binary. The November sandbox interruption and its receipts are archived as `test_interrupted_launch`, documented in [the amendment](retrieval_execution_amendment.json). All 7,700 planned test outcomes were recorded in the December run (14 min 1 s). The twelve agent startup timeouts stay in the primary denominator. The predeclared 30-example serial panel completed all 150 trajectories with zero failures after a separate empty-session initialization. Results and receipts are under `runs/retrieval/` in [the archive](retrieval_runs.tar.xz).
+- Changed in this handoff: analysis with request provenance and receipt checks, startup sensitivity, cold-price estimates and confusion counts, the serial warmup and archive scripts, the report and figure, and the merged CI workflow. Original BANKING77 evidence and archive hashes were checked by the test suite. Codex assisted with design, collection, analysis, drafting and branch integration.
+- Follow-up spend: **$22.785251** in confirmed receipts and **$0.598576** retained for 17 incomplete November requests. Combined with the original BANKING77 experiment, **$61.53 accounted** against the $120 workstream ceiling. The course key reported $95.38 remaining at the last December 1 snapshot. Tinker spend $0.
+
+### November 14 freeze handoff
+
+Implemented a separate runner and offline boundary checks on `rami`. All 770 development trajectories (154 examples × five conditions) completed with zero failures in 62.9 seconds for $2.053213. The budget rule selected **1,540 test examples** because the full 3,080 projected to $51.33 with reserve, above the $50 test allowance. The frozen final sample projected to $20.53, or $25.67 with reserve. The approved runner was required to start the native local server.
+
+---
+
+# Rami’s BANKING77 experiment — completed November 12, 2026
+
+**Statistical follow-up — November 12, Rami / `rami`:** completed the user-requested paired tests on the frozen 0.96 cascade versus the retrieval agent, with **$0 new model spend**. Accuracy: paired t(3079) = −4.211, p = 0.0000261; exact McNemar p = 0.0000194 (2 cascade-only versus 23 agent-only successes). Cost: paired t(3079) = −67.345, p < 10⁻³⁰⁰; observed savings 58.59%, within-intent bootstrap 95% CI **57.07%–60.03%**. With 77 intent clusters, accuracy p = 0.0105 and cost p = 4.29×10⁻³³; the broader savings interval is **53.02%–64.28%**. Both endpoint conclusions survive Holm correction. The cascade remains within the predeclared two-point accuracy margin (cluster lower bound −1.115 points), while the 5% risk certification still failed. Confidence selection beat all 20,000 matched-coverage shuffled masks, including within-intent matching. **The supported claim is a substantial saving with a small significant accuracy loss, not equal accuracy.** These added tests are post hoc; the gate, original evidence and 14 MB archive were not changed. See [statistical report](report/intent_statistics.md), [paper-ready LaTeX paragraph](report/intent_statistics.tex), [full tests/intervals](intent_significance.json), and [uncertainty figure](report/intent_figures/statistical_intervals.png). All 44 local checks pass; new statistical CI checks are included. Exact next action: team review of the report wording and integration into the final paper. No paid run or further statistical task remains active.
+
+Owner: Rami with Codex. Branch: `rami`; [draft PR #3](https://github.com/KristjanDagur/CS329zFinalProject/pull/3). All implementation, collection, analysis and evidence are on this branch. Main and teammates’ coding/Verified sources were preserved; no merge or submission was performed.
+
+**Completed:** all **3,080 official BANKING77 test examples**, with one Jev decision, one direct Sol prediction and one native retrieval-agent trajectory each: **9,240/9,240 completed, zero failed test runs**. Parallel collection took **19 minutes 32 seconds** and cost **$36.04**, versus a development estimate of $36.10. Two isolated native OpenCode servers supported 12 fresh sessions, with at most 24 upstream calls in flight. Reusing native processes reduced a 30-example development batch from 296 seconds to 29 seconds.
+
+**Results:** Jev alone 85.26%; strong direct 88.96%; native retrieval agent 95.00%; the fixed 0.96 cascade **94.32% at 58.6% lower cost than the agent**. Cascade accuracy falls by 0.68 percentage points (paired bootstrap 95% interval -1.01 to -0.39). Its one-sided lower bound, -0.94 points, meets the predeclared -2-point margin; this is a measured loss, not unchanged accuracy. The cascade accepts 60.78% of Jev decisions and averages $0.004537/query. Matched-coverage random routing averages 89.17%, supporting the value of confidence selection. Direct Sol is cheaper ($0.000592/query) but less accurate; it remains an essential comparator.
+
+**Certification remains a negative finding:** development selected threshold 0.96. Independent certification accepted 872/1,464 with 34 errors (3.90% observed error); the one-sided 95% upper bound is **5.157%**, missing the 5% target. No positive-coverage Jev policy was certified. The default fallback always escalates and includes Jev overhead; this does not certify the agent’s own error rate. The original 0.96 candidate is reported as **uncertified**. Its later test accepted error is 3.31%; no threshold was changed on certification or test. The pre-test continuation amendment is in [intent_analysis_plan.json](intent_analysis_plan.json); the full protocol was published at commit `2ff59fc` before test queries.
+
+**Evidence and report:** [results](report/intent_results.md), [methods](report/intent_methods.md), [error analysis](report/intent_error_analysis.md), [metrics and uncertainty](intent_evidence.json), [frozen settings/test IDs](intent_frozen.json), [figures](report/intent_figures), and [archive checksums](intent_archives.json). The lossless [intent_runs.tar.xz](intent_runs.tar.xz) archive is **13,947,500 bytes (14 MB)** and includes every request, response, tool result, native message history, outcome, accounting receipt and early prototype diagnostic. It was verified byte-for-byte against the local evidence. The new checks cover split leakage, invalid decisions, retrieval provenance, parallel spending, resume, metrics and policy accounting. The original 37 repository checks pass on CI Python 3.12/3.14; the new significance follow-up adds seven checks (44 total locally). A separate checkout reproduced the evidence JSON and results report **byte-for-byte**, with API calls disabled and no credentials/live database copied.
+
+**Spend / balances:** $37.991930 confirmed across this complete workstream (including development, certification, prototypes and the 12-example live check), plus $0.155638 conservatively reserved for four early prototype transport attempts. Accounted total $38.147568 against the $120 ceiling, leaving $81.85 under that ceiling. At the end of collection, the course key reported **$148.664896 remaining**; its usage increase matches confirmed receipts. Tinker spend: $0. No paid calls remain running. Live serial development check: 12/12 correct, p50 5.00 s and p95 12.82 s; this is distinct from counterfactual test replay latency.
+
+Data: pinned official BANKING77, about 1.08 MB; 7,039 support / 1,500 development / 1,464 certification / 3,080 test. Training duplicate groups stay in one partition. All official test rows are retained. Excluding 16 normalized support/test overlaps gives cascade 94.29% versus agent 94.97% on 3,064 rows. Public pretraining contamination and dependence among similar utterances remain limitations. Source attribution/license: [CC BY 4.0](intent_data_license.txt).
+
+## Reproduce without paid calls
+
+Use a checkout of `rami`, Python 3.12, and the committed archive. No API key, Docker, GPU, native runtime, or coding benchmark download is needed for this analysis.
+
+```bash
+python3 intent_probe.py prepare             # official pinned 1 MB data; no model calls
+python3 -m tarfile -e intent_runs.tar.xz .   # lossless archived trajectories and accounting
+python3 intent_analysis.py                  # rebuilds intent_evidence.json and report/intent_results.md
+python3 -m unittest -v test_intent_probe.py test_intent_analysis.py
+```
+
+Reproduce the optional significance follow-up with pinned NumPy/SciPy (all offline after dependency/data setup):
+
+```bash
+python3 -m pip install -r requirements-intent-stats.txt
+python3 intent_significance.py
+python3 -m unittest -v test_intent_significance.py
+```
+
+The statistical report, JSON and LaTeX paragraph reproduce byte-for-byte in a separate checkout with API access blocked. The source hash, package versions, input hashes, 10,000 bootstrap replicates and 20,000 randomization replicates are recorded in `intent_significance.json`. This supplemental analysis preserves the original report and frozen evidence.
+
+Optional figures use matplotlib 3.11.2: `python3 intent_analysis.py --figures`. For live replication, use a separate fresh experiment checkout, install pinned OpenCode with `python3 bootstrap.py`, privately load `OPENROUTER_API_KEY`, and follow `intent_probe.py --help` plus the frozen protocol. Do not recollect completed trajectories to reproduce the report. `collect --split test --limit 0 --workers 24` skips all existing results; the exclusive lock prevents a second collector. Preserve failed attempts instead of silently replaying them.
+
+**Remaining / exact next action:** team review of [the results](report/intent_results.md) and [error analysis](report/intent_error_analysis.md), then incorporate this independent workstream into the final ICLR report alongside the coding studies. Do not average intent accuracy with coding repair success. The report needs team authorship/AI-use review; no additional paid collection is required for this protocol. Any recalibration/training/transfer study needs a new protocol and fresh validation data. Video work remains deferred. No implementation task is left actively claimed in this completed workstream.
+
+### November 12 statistical handoff — Rami / rami
+
+Added `intent_significance.py`, pinned optional statistics requirements, seven statistical boundary checks, `intent_significance.json`, statistical report/LaTeX and PNG/PDF figure; extended CI for the optional dependencies/tests. Verified paired t/exact binary tests, ratio-of-means cost intervals, 77-intent cluster sensitivity, support-overlap/duplicate sensitivity, matched randomization and Holm correction. All 44 local checks pass. A separate checkout reproduced JSON/report/LaTeX exactly with API access disabled. Original evidence SHA-256 remains `d4494ff3f7207512e23a7abc8cd0b8299048c3272c80dc9b3c6e9fb9ad329390`; archive remains `aa01262f6810b77e5f9d58c1c49c9924fc3ace74f3d389750e58a774822e857f`. Spend/balances above are unchanged by this $0 follow-up. Added tests are post hoc and do not retroactively certify the gate. No merge or report submission; next action is team review/integration.
+
+### November 12 completed handoff — Rami / rami
+
+Changed: standalone intent runner, native retrieval plugin/server workers, protocol and pre-test amendment, evaluator/analysis, 10 intent checks, CI extension, portable archive, report/figures and this status. Teammates’ coding and Verified blobs match the reviewed main. Preserved signatures: `f1129bad6a8c26a1` (early CLI diagnostics) and `e609bad0ee77d391` (final workflow). Archived runs live at `runs/intent/`; early invalid-citation validation and its corrected evaluation are both retained. Checks: 37 local tests, CI on 3.12/3.14, independent SciPy confirmation of the certification bound, full collection and 12-example live check, complete archive content verification. The status above records final spend, balances, limitations and next action. Codex implemented and ran the experiment under Rami’s direction; draft report text discloses AI use and awaits team review.
+
+---
+
 # CS329Z Final Project: Replacing Repository Exploration with Jev Decisions
 
 Team: Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad.
@@ -440,3 +525,4 @@ User-reported allocations remain **$750 Tinker + $600 OpenRouter** across three 
 Update the current state and append a dated entry in every work PR and before handoff. Record completed work with evidence, active owners/branches, remaining dependencies, checks and outcomes, run/checkpoint/artifact locations, spend, blockers, and one exact next action. Distinguish implementation from experiments, local from published files, draft artifacts from submissions, and empirical estimates from guarantees.
 
 </details>
+
