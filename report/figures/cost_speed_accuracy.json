@@ -1,0 +1,66 @@
+[
+ {
+  "dataset": "verified",
+  "method": "current",
+  "accuracy": 0.9,
+  "cost": 0.10643552,
+  "time": 43.05488875899994,
+  "n": 10
+ },
+ {
+  "dataset": "verified",
+  "method": "with_jev",
+  "accuracy": 0.9,
+  "cost": 0.05572628080000001,
+  "time": 22.28376542400008,
+  "n": 10
+ },
+ {
+  "dataset": "banking77",
+  "method": "current",
+  "accuracy": 0.95,
+  "cost": 0.010956018766233767,
+  "time": 5.8906101868487895,
+  "n": 3080
+ },
+ {
+  "dataset": "banking77",
+  "method": "with_jev",
+  "accuracy": 0.9431818181818182,
+  "cost": 0.004536662694805195,
+  "time": 0.4570803337264806,
+  "n": 3080
+ },
+ {
+  "dataset": "banking77",
+  "method": "jev_alone",
+  "accuracy": 0.8525974025974026,
+  "cost": 0.0001518143181818182,
+  "time": 0.3017150841187686,
+  "n": 3080
+ },
+ {
+  "dataset": "clinc150",
+  "method": "current",
+  "accuracy": 0.9738181818181818,
+  "cost": 0.016845458563636364,
+  "time": 3.49228324500109,
+  "n": 5500
+ },
+ {
+  "dataset": "clinc150",
+  "method": "with_jev",
+  "accuracy": 0.9730909090909091,
+  "cost": 0.004148057153454545,
+  "time": 0.2973129470001368,
+  "n": 5500
+ },
+ {
+  "dataset": "clinc150",
+  "method": "jev_alone",
+  "accuracy": 0.9469090909090909,
+  "cost": 0.0002478888261818182,
+  "time": 0.27936868949927884,
+  "n": 5500
+ }
+]

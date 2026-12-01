@@ -1,0 +1,117 @@
+% FINAL REPORT - DRAFT. Not for submission. Numbers come from the generated *_results.tex
+% files (each built by a script from frozen evidence); figures from build_figures.py.
+\documentclass{article}
+\usepackage{iclr2027_conference,times}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{hyperref,booktabs,amsmath,graphicx,xcolor}
+\input{verified_results.tex}
+\input{localization_results.tex}
+\input{sweep_results.tex}
+\input{agent_results.tex}
+\input{agent_v3_results.tex}
+\input{llm_results.tex}
+\input{intent_results.tex}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\title{Is an Expensive Agent Always the Way to Go?\\Cheap Typed Decisions in the Loop of Strong Agents}
+\author{Kristjan Dagur Egilsson \And \'Omar Ingi Halld\'orsson \And Rami Ratl Mrad}
+\iclrfinalcopy
+\begin{document}
+\maketitle
+\lhead{CS329Z Final Report --- DRAFT, not for submission}
+\vspace{-1.5em}
+\begin{center}\small Code, protocols and run archives: \url{https://github.com/KristjanDagur/CS329zFinalProject}\end{center}
+
+\begin{abstract}
+Agents built on frontier models spend much of their budget on routine decisions. We test whether a small typed decision model, Jev, can take over such decisions inside existing agents without losing quality. In a coding agent (OpenCode on SWE-bench tasks), replacing the generative explorer sub-agent with retrieval plus one Jev decision cut cost by about half and agent time by about 40\% at equal repair success on SWE-bench Verified. In intent classification, letting Jev answer the utterances it is confident about and escalating the rest to a GPT-6.1-Sol agent cut cost by \BkCostCut\% on BANKING77 and \ClCostCut\% on CLINC150; accuracy fell by a significant $\BkDiff$ points on BANKING77 and by a non-significant $\ClDiff$ points on CLINC150. \todo{finalize once remaining runs are in.}
+\end{abstract}
+
+\section{Introduction}
+Agentic systems route almost every decision through an expensive model, although many decisions are routine. Our proposal asked whether a cheap, calibrated decision model can handle the routine ones and hand the rest to a stronger, more expensive component. We use Jev \citep{jev}, which answers typed questions (yes/no relevance, multiple choice) with a probability per answer, and study two settings. In a coding agent, Jev replaces one internal step, choosing which files the agent should read. In intent classification, Jev answers directly when confident and otherwise escalates to a tool-using agent. In both settings we compare against the current setup, in which GPT-6.1-Sol does all the work, on accuracy, cost and speed.
+
+\paragraph{Scope change from the proposal.} The proposal targeted intent classification with a calibrated 5\% error guarantee. Following instructor feedback to start with a narrow substitution inside an existing harness, we first studied the coding agent, then returned to intent classification. We no longer claim a certified error bound: Rami's BANKING77 study tested one and narrowly failed certification, so the CLINC150 study compares policies without a guarantee. \todo{confirm wording with the team.}
+
+\paragraph{Contributions.} \todo{list after results are final.}
+
+\section{Related Work}
+FrugalGPT \citep{frugalgpt} queries models of increasing cost in sequence and accepts an answer once a learned reliability score passes a threshold. RouteLLM \citep{routellm} learns from preference data whether to send a query to a strong or a weak model. Calibration-aware uncertainty cascades \citep{cascades} calibrate confidence to decide when to escalate between models. Accepting only confident answers is selective classification \citep{selective}, which depends on calibrated confidence that modern networks often lack without correction \citep{calibration}. Unlike these works, our escalation target is an agent that retrieves evidence and uses tools, and in the coding setting Jev replaces a component inside the agent rather than choosing between whole models. \todo{verify every reference; add coding-agent and SWE-bench related work.}
+
+\section{Environment \& Data}
+\paragraph{Coding tasks.} Real GitHub issues with upstream fixes and regression tests from SWE-bench \citep{swebench}: the pydicom issues of the development split (\AgValid{} usable), ten tasks from SWE-bench Verified \citep{verified,verifieddata} drawn from a frozen stratified sample, and all \LocTotal{} development issues for an agent-free file-selection study. Verified patches are graded by the official Docker harness.
+\paragraph{Intent tasks.} BANKING77 \citep{banking77} (77 intents, \BkN{} test utterances) and CLINC150 \citep{clinc150} (150 intents plus out-of-scope, \ClN{} test utterances), official test sets in full.
+\paragraph{Models and harness.} GPT-6.1-Sol is the strong model throughout; Jev 1.14 is the decision model; agents run in OpenCode 1.19.5 \citep{opencode}. Every task list and protocol was frozen and committed before outcomes were observed. \todo{datasets may be in model training data; state contamination caveat.}
+
+\section{Methods}
+\paragraph{Jev inside the coding agent.} The writer (GPT-6.1-Sol) delegates localization to OpenCode's explorer before editing. In the current setup the explorer is a second GPT-6.1-Sol agent. In the with-Jev setup only that call changes: BM25 retrieval proposes 12 implementation files, Jev scores each in one decision call, and the top three are returned; the writer still writes and tests the patch. \todo{one paragraph on the restricted-writer and oracle controls.}
+\paragraph{Jev in the loop for intent decisions.} The current setup is a GPT-6.1-Sol agent with tools to search labelled training examples. With Jev, Jev picks one label from the full catalog with a probability per label; its answer is used when the top probability is at least 0.96 and the agent answers otherwise. Both run on every test utterance, so the policy is evaluated as a paired replay with the cost of the calls it actually uses.
+\paragraph{Statistics.} Paired per-item comparisons: exact McNemar tests for accuracy, paired $t$-tests and bootstrap intervals for cost and time. Failures and invalid outputs count as errors. \todo{repeated rollouts for the coding agent.}
+
+\section{Results}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/cost_speed_accuracy.pdf}
+\caption{What adding Jev does in each experiment. Each arrow goes from the current setup (GPT-6.1-Sol does all the work, circle) to the same system with Jev (square); the label gives the saving. Triangles: Jev alone, intent tasks only. (a) Mean billed cost per item; (b) median wall time per item; both log scales. SWE-bench Verified: ten tasks, accuracy is tasks resolved, Jev replaces the explorer sub-agent, time excludes grading. BANKING77 and CLINC150: all official test utterances; Jev answers when its top probability is at least 0.96; times come from runs with concurrent workers and include queueing, so they indicate rather than measure deployed latency. Values: \texttt{report/figures/cost\_speed\_accuracy.json}.}
+\label{fig:tradeoff}
+\end{figure}
+
+Figure~\ref{fig:tradeoff} summarizes all three experiments: in every one, adding Jev moves the system to lower cost and shorter time, with at most a small loss in accuracy.
+
+\paragraph{Coding agent.} On SWE-bench Verified the current setup and the with-Jev setup each resolved \VNativePassed{} of 10 tasks, while mean cost fell from \$\VNativeCost{} to \$\VJevCost{} (\VSavings\%) and mean agent time from \VNativeTime{} to \VJevTime{}~s. On \AgValid{} pydicom issues the picture is the same: success did not differ (\AgNativePassed{} vs \AgJevPassed), and Jev cut time and cost by about a third (\AgJevNativeTimePct\% and \AgJevNativeCostPct\%). The saving comes from not running a generative explorer whose work the writer largely repeats. In an agent-free study on \LocN{} issues, Jev chose a relevant file \LocJev\% of the time against \LocSearch\% for retrieval order (\LocWins{} wins, \LocLosses{} losses), as well as gpt-6-luna (\LlmLunaHit\%) and close to GPT-6.1-Sol (\LlmSolHit\%) at a fraction of their cost and latency. \todo{restricted-writer result; table of coding results.}
+
+\begin{table}[t]
+\centering
+\caption{Jev in the loop for intent classification, all official test utterances, one rollout each. Cost is mean USD per utterance for the calls each policy uses; Jev share is the percentage of utterances Jev answers itself. BANKING77 is Rami's study; CLINC150 transfers its 0.96 threshold unchanged.}
+\label{tab:intent}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Policy & Accuracy (\%) & Cost (USD) & Jev share (\%) \\
+\midrule
+\IntentRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Intent classification.} Jev answered \BkCoverage\% of BANKING77 and \ClCoverage\% of CLINC150 utterances itself, at \BkUsedAcc\% and \ClUsedAcc\% accuracy (Table~\ref{tab:intent}). Cost fell by \BkCostCut\% and \ClCostCut\%. On BANKING77 accuracy changed by $\BkDiff$ points, a significant loss (\BkOnlyJev{} vs \BkOnlyAgent{} discordant utterances, McNemar $p = \BkP$); on CLINC150 by $\ClDiff$ points (\ClOnlyJev{} vs \ClOnlyAgent, $p = \ClP$), not significant, with an approximate 95\% interval of $\ClLow$ to $+\ClHigh$ points. On CLINC150's out-of-scope requests Jev alone (\ClJevOos\%) was more accurate than the agent (\ClAgentOos\%). \todo{BANKING77 latency; error analysis.}
+
+\section{Discussion and Conclusion}
+\todo{draft.} Points to cover: a cheap decision model pays off where the expensive alternative is a whole generative step (the explorer sub-agent, the intent agent); in the coding agent a strong writer recovers from imperfect file choices, so retrieval alone captures most of the saving; Jev's confidence is useful for routing intent decisions but a certified 5\% bound needs more certification data; limitations (single rollouts on coding tasks, ten Verified tasks, public datasets).
+
+\section{Safety and Ethical Considerations}
+\todo{expand.} Agents edit code only through tool permissions, not an operating-system sandbox; Verified tests run in network-disabled containers, development tests on the host. Repository and issue text is untrusted input (prompt injection); credentials never reach agent processes or traces. Datasets: SWE-bench, BANKING77 (CC BY 4.0) and CLINC150 (CC BY 3.0). Public benchmarks may be in model training data. Compute: about \$34 for coding experiments, \$\BkSpend{} for BANKING77 and \$\ClSpend{} for CLINC150 of OpenRouter credit.
+
+\section*{Authorship Statement}
+\todo{confirm with the team.} Kristjan: Linux reproduction, SWE-bench Verified pipeline and pilot, CLINC150 study, figures and this draft. \'Omar: file-selection study, shortlist sweep and LLM baselines, extended and restricted-writer coding runs, midpoint report merge. Rami: development prototype and pilot, BANKING77 study.
+
+\clearpage
+\begin{thebibliography}{20}
+\bibitem[Casanueva et~al.(2020)]{banking77}
+I\~nigo Casanueva, Tadas Tem\v{c}inas, Daniela Gerz, Matthew Henderson, and Ivan Vuli\'c. 2020. Efficient Intent Detection with Dual Sentence Encoders. In \emph{Proceedings of the 2nd Workshop on Natural Language Processing for Conversational AI}, pp. 38--45. \url{https://aclanthology.org/2020.nlp4convai-1.5/}.
+\bibitem[Chen et~al.(2023)]{frugalgpt}
+Lingjiao Chen, Matei Zaharia, and James Zou. 2023. FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance. arXiv:2305.05176. \url{https://arxiv.org/abs/2305.05176}.
+\bibitem[Geifman \& El-Yaniv(2017)]{selective}
+Yonatan Geifman and Ran El-Yaniv. 2017. Selective Classification for Deep Neural Networks. In \emph{Advances in Neural Information Processing Systems 30}. \url{https://arxiv.org/abs/1705.08500}.
+\bibitem[Guo et~al.(2017)]{calibration}
+Chuan Guo, Geoff Pleiss, Yu Sun, and Kilian Q. Weinberger. 2017. On Calibration of Modern Neural Networks. In \emph{Proceedings of the 34th International Conference on Machine Learning}. \url{https://arxiv.org/abs/1706.04599}.
+\bibitem[Jimenez et~al.(2024)]{swebench}
+Carlos E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir Press, and Karthik Narasimhan. 2024. SWE-bench: Can Language Models Resolve Real-World GitHub Issues? \emph{International Conference on Learning Representations}. \url{https://arxiv.org/abs/2310.06770}.
+\bibitem[Larson et~al.(2019)]{clinc150}
+Stefan Larson, Anish Mahendran, Joseph J. Peper, Christopher Clarke, Andrew Lee, Parker Hill, Jonathan K. Kummerfeld, Kevin Leach, Michael A. Laurenzano, Lingjia Tang, and Jason Mars. 2019. An Evaluation Dataset for Intent Classification and Out-of-Scope Prediction. In \emph{Proceedings of EMNLP-IJCNLP 2019}, pp. 1311--1316. \url{https://aclanthology.org/D19-1131/}.
+\bibitem[Ong et~al.(2024)]{routellm}
+Isaac Ong, Amjad Almahairi, Vincent Wu, Wei-Lin Chiang, Tianhao Wu, Joseph E. Gonzalez, M. Waleed Kadous, and Ion Stoica. 2024. RouteLLM: Learning to Route LLMs with Preference Data. arXiv:2406.18665. \url{https://arxiv.org/abs/2406.18665}.
+\bibitem[OpenAI(2024)]{verified}
+OpenAI. 2024. Introducing SWE-bench Verified. \url{https://openai.com/index/introducing-swe-bench-verified/}.
+\bibitem[OpenCode contributors(2026)]{opencode}
+OpenCode contributors. OpenCode 1.19.5. Software. \url{https://github.com/anomalyco/opencode/blob/v1.19.5/packages/opencode/src/tool/task.ts}.
+\bibitem[OpenRouter(2026)]{jev}
+OpenRouter. Jev documentation: using the TypeSafe decision model on OpenRouter. \url{https://openrouter.ai/docs/guides/community/jev}.
+\bibitem[SWE-bench contributors(2026)]{verifieddata}
+SWE-bench contributors. SWE-bench Verified dataset, test split. Revision \texttt{78f471bf655a3137b2e8a75af1501690ec009ec3}. \url{https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified}.
+\bibitem[Zhang et~al.(2026)]{cascades}
+Yilin Zhang, Han Jiang, Cai Xu, Ying Liu, and Wei Zhao. 2026. Calibration-Aware Uncertainty Cascades for Efficient Heterogeneous Model Collaboration. arXiv:2609.11446. \url{https://arxiv.org/abs/2609.11446}.
+\end{thebibliography}
+
+\section*{AI-Use Disclosure Statement}
+\todo{update at submission.} \textbf{Rami:} OpenAI Codex assisted with the development prototype and evaluator, and implemented the BANKING77 runner, checks, collection and analysis under his direction. \textbf{Kristjan:} Anthropic's Claude (Claude Code) assisted with Linux reproduction, the Verified runner and analysis, adapting the BANKING77 pipeline to CLINC150, the figures and drafting this report. \textbf{\'Omar:} Anthropic's Claude Code assisted with the file-selection study, sweep and LLM baselines, the extended and restricted-writer runs and the midpoint report. Within the evaluated systems, Jev 1.14 and GPT-6.1-Sol made the decisions and produced the patches and labels being measured.
+\end{document}
