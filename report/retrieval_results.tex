@@ -1,0 +1,7 @@
+\paragraph{Fixed retrieval on BANKING77.}
+On 1,540 frozen test utterances (20 per intent), we gave Jev and one-call Sol the same eight BM25 examples from the support split.
+Adding these examples changed Jev accuracy from 84.16\% to 91.30\% and Sol accuracy from 88.25\% to 94.16\%.
+The adaptive Sol agent scored 93.38\%. One-call Sol with retrieval differed by +0.78 points (paired 95\% CI [0.06, 1.49]) and cost 86.7\% less per query.
+A TF-IDF linear SVM trained on all 7,039 support examples scored 90.00\% with local inference.
+The primary denominator includes 12 pre-call agent startup timeouts. Excluding these same rows for both methods gave 94.11\% for one-call Sol with retrieval and 94.11\% for the agent.
+We froze the comparison before collecting new results. The original BANKING77 results informed this exploratory follow-up on the same benchmark.
