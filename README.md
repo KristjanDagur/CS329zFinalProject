@@ -1,3 +1,28 @@
+# CLINC150 with a GPT-6 Luna agent — in progress, December 3, 2026
+
+**What this measures.** The same CLINC150 comparison as the November 21 run below, with one change: the agent model is `openai/gpt-6-luna` instead of `openai/gpt-6.1-sol` ([`clinc_protocol_luna.json`](clinc_protocol_luna.json)). The prompt, tools, limits, harness, 0.96 threshold, utterances and statistical tests are unchanged. **We do not evaluate how accurate either model is.** The question is how the same agent compares with and without Jev in the loop (Jev answers when confident, otherwise the agent answers). Absolute accuracy figures are reported only as context for that paired comparison.
+
+**Decisions (team, December 3).**
+- **Same rules as the Sol run.** Invalid answers, including answers that cite no retrieved support example, count as incorrect in every policy, as `failure_policy` states. No prompt or scoring change was made for Luna.
+- **The 5% smoke-failure check is waived.** That check (inherited from the BANKING77 pipeline) only guards against pipeline faults before paying for the test run. Luna failed 3 of 50 smoke utterances (6%). An audit showed that all three were model behaviour: Luna answered `oos` correctly but cited no support example, where Sol had searched again or called `lookup_intent`. These count as incorrect, as they would for Sol. `freeze --waive-smoke-gate` records this reason and the smoke failure counts in `runs/clinc150-luna/frozen_protocol.json` and `clinc_frozen_luna.json`.
+- **Jev decisions are reused from the Sol run.** Jev's request does not depend on the agent model, so the 5,500 test and 50 smoke Jev decisions from `runs/clinc150` are read in place and not bought again. The loader refuses if the Jev model, instructions, labels, catalog, splits or data differ.
+
+**Caveat for interpretation.** Most of Luna's citation failures were on out-of-scope utterances, which Jev often answers confidently. Part of any accuracy gain from adding Jev may therefore come from Jev avoiding Luna's formatting failures rather than from better classification. The raw responses keep the uncited answers, so this can be quantified after the run.
+
+**Smoke (50 validation utterances, $0.045):** Luna agent 94.0% (3 failures), with Jev 96.0%, Jev alone 98.0%. Mean cost $0.00090 per utterance for the Luna agent and $0.00055 with Jev; the v1 Sol agent cost $0.01669 per utterance on the same utterances. Smoke results are pipeline checks and are not reported as findings.
+
+**Run (≈$5 expected, $18 test cap; progress bar, ETA and projected spend shown live):**
+```bash
+export CLINC_PROTOCOL=clinc_protocol_luna.json
+python3 clinc_probe.py freeze --waive-smoke-gate
+python3 clinc_probe.py collect --split test --workers 8
+python3 clinc_probe.py analyze --split test      # writes clinc_evidence_luna_test.json
+python3 clinc_probe.py pack                      # writes clinc_runs_luna.tar.xz and clinc_archive_luna.json
+```
+`python3 clinc_probe.py status` (with the same `CLINC_PROTOCOL`) shows progress from a second terminal. Without `CLINC_PROTOCOL`, every command uses the original Sol protocol, whose analysis still reproduces `clinc_evidence_test.json` byte-for-byte. The original protocol can no longer collect, because its frozen source hash predates this change; its run is complete. Offline checks: 15 tests in `test_clinc_probe.py` pass.
+
+**Claim:** `CLINC150 Luna-agent amendment | Kristjan with Claude | kristjan | 2026-12-03 | dependency: clinc150-jev-cascade-v1 results | artifact: clinc_protocol_luna.json, clinc_evidence_luna_test.json`. **Exact next action:** run the four commands above, then commit the evidence, frozen record and archive files.
+
 # Fixed retrieval on BANKING77 — completed December 1, 2026
 
 **Status:** Rami with Codex completed the evidence-matched follow-up on `rami` ([draft PR #3](https://github.com/KristjanDagur/CS329zFinalProject/pull/3)). On 1,540 frozen utterances (20 per intent), eight shared BM25 examples increased Jev accuracy from **84.16% to 91.30%** and one-call Sol from **88.25% to 94.16%**. The native retrieval agent scored **93.38%**, including twelve startup timeouts before any model calls. One-call Sol with retrieval and the agent both scored **94.11%** on the remaining 1,528 paired examples (intent-cluster 95% interval for the difference −0.59 to +0.59 percentage points). One-call Sol with retrieval cost **$0.001439 per query**, 86.72% less than the agent's $0.010833 (paired bootstrap 95% CI 86.57% to 86.84%). Jev with the same examples cost $0.000175 per query and scored 2.86 points below Sol. The support-trained local TF-IDF linear SVM scored 90.00%.

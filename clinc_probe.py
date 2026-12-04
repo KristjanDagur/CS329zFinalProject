@@ -1,4 +1,4 @@
-"""CLINC150: Jev in the loop vs the GPT-6.1 Sol agent alone (protocol clinc150-jev-cascade-v1).
+"""CLINC150: Jev in the loop vs the agent alone (protocol clinc150-jev-cascade-v1 and amendments).
 
 Adapted from Rami's BANKING77 pipeline (origin/rami @ 0ed4ff6, intent_probe.py). The
 ledger, metering proxy, OpenCode tool server, resumable runs and validation are his code,
@@ -13,6 +13,14 @@ Gold labels stay in the evaluator. No model calls on import, prepare, freeze, st
   python3 clinc_probe.py freeze                        # locks code before the test run
   python3 clinc_probe.py collect --split test --limit 0 --workers 8
   python3 clinc_probe.py analyze --split test
+
+Amendments select another protocol file with CLINC_PROTOCOL (default clinc_protocol.json);
+each has its own runs directory, ledger, freeze and evidence file. The Luna amendment
+(clinc_protocol_luna.json) swaps the agent model, reuses v1's Jev decisions and only collects
+the agent condition:
+
+  CLINC_PROTOCOL=clinc_protocol_luna.json python3 clinc_probe.py snapshot
+  CLINC_PROTOCOL=clinc_protocol_luna.json python3 clinc_probe.py collect --split smoke
 """
 from __future__ import annotations
 
@@ -45,10 +53,14 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / '.runtime/clinc150'
-RUNS = ROOT / 'runs/clinc150'
 API = 'https://openrouter.ai/api'
-P = json.loads((ROOT / 'clinc_protocol.json').read_text())
-SOURCES = ('clinc_probe.py', 'clinc_native.py', 'clinc_tools.js', 'clinc_protocol.json')
+PROTOCOL_FILE = os.environ.get('CLINC_PROTOCOL', 'clinc_protocol.json')
+if not re.fullmatch(r'clinc_protocol[a-z0-9_]*\.json', PROTOCOL_FILE):
+    raise SystemExit('CLINC_PROTOCOL must name a clinc_protocol*.json file in the repository root')
+P = json.loads((ROOT / PROTOCOL_FILE).read_text())
+RUNS = ROOT / P.get('runs_dir', 'runs/clinc150')
+SUFFIX = PROTOCOL_FILE[len('clinc_protocol'):-len('.json')]   # '' for v1, '_luna' for the Luna amendment
+SOURCES = ('clinc_probe.py', 'clinc_native.py', 'clinc_tools.js', PROTOCOL_FILE)
 
 
 def encoded(value):
@@ -464,6 +476,8 @@ class Collector:
         return result
 
     def collect(self, split, conditions, limit, workers, offset=0):
+        if 'jev' in conditions and P.get('reuse_jev'):
+            raise RuntimeError('This protocol reuses Jev decisions from ' + P['reuse_jev']['from_protocol'] + '; collect only the agent')
         rows = read(CACHE/(split+'.json'))
         if split=='test':
             frozen = read(RUNS/'frozen_protocol.json')
@@ -556,28 +570,75 @@ def source_hashes():
     return {name: digest((ROOT / name).read_bytes()) for name in SOURCES}
 
 
+def signature_for(protocol):
+    return digest(dict(protocol=protocol, data=read(CACHE/'data_receipt.json'), tools=digest((ROOT/'clinc_tools.js').read_bytes())))
+
+
 def protocol_signature():
-    return digest(dict(protocol=P, data=read(CACHE/'data_receipt.json'), tools=digest((ROOT/'clinc_tools.js').read_bytes())))
+    return signature_for(P)
+
+
+# Fields that fully determine a Jev request; reuse is allowed only when all of them match.
+JEV_FIELDS = ('jev_model', 'decision_instructions', 'dataset_sha256', 'dataset_commit', 'seed', 'labels', 'catalog', 'splits')
+
+
+def foreign_results(protocol_file, runs_dir, split, condition):
+    """Results that another (earlier) protocol collected, read in place and never modified."""
+    other = json.loads((ROOT/protocol_file).read_text())
+    signature = signature_for(other)
+    base = ROOT/runs_dir/signature[:16]
+    manifest = read(base/'manifest.json')
+    receipt = read(CACHE/'data_receipt.json')
+    if manifest['signature'] != signature or any(manifest['data'][k] != receipt[k] for k in ('catalog_hash', 'split_hash')):
+        raise RuntimeError(f'{protocol_file} results do not match the current data or protocol')
+    found = {p.parent.parent.name: read(p) for p in (base/split).glob('*/'+condition+'/result.json')}
+    if any(r['signature'] != signature for r in found.values()):
+        raise RuntimeError(f'{protocol_file} result signature mismatch')
+    return other, found
+
+
+def reused_jev(split):
+    source = P['reuse_jev']
+    other, found = foreign_results(source['from_protocol'], source['runs_dir'], split, 'jev')
+    differs = [k for k in JEV_FIELDS if other.get(k) != P.get(k)]
+    if differs:
+        raise RuntimeError('Cannot reuse Jev decisions; these fields differ: ' + ', '.join(differs))
+    return found
 
 
 def results(split, condition):
+    if condition == 'jev' and P.get('reuse_jev'):
+        return reused_jev(split)
     base = RUNS/protocol_signature()[:16]/split
     return {p.parent.parent.name: read(p) for p in base.glob('*/'+condition+'/result.json')}
 
 
-def freeze():
-    """Lock code and data before any test call; requires a clean smoke run."""
+SMOKE_GATE_WAIVER = ('Team decision 2026-12-03: the 5% smoke-failure check is a pipeline sanity check, not part of the '
+                     'analysis. The smoke failures were audited and are model behaviour, not pipeline faults (the agent '
+                     'answered without citing a retrieved support example). The study compares the same agent with and '
+                     'without Jev in the loop and makes no claim about either model\'s absolute accuracy; failures count '
+                     'as incorrect in every policy, exactly as failure_policy states.')
+
+
+def freeze(waive_smoke_gate=False):
+    """Lock code and data before any test call; requires a complete (and normally clean) smoke run."""
     smoke = read(CACHE/'smoke.json')
+    smoke_failures = {}
     for condition in ('jev', 'agent'):
         rs = results('smoke', condition)
         if set(rs) != {r['id'] for r in smoke}:
             raise RuntimeError(f'Complete smoke collection required for {condition}')
-        if sum(r['status'] != 'complete' for r in rs.values()) / len(rs) > .05:
-            raise RuntimeError(f'More than 5% smoke failures for {condition}; audit before freezing')
+        smoke_failures[condition] = sum(r['status'] != 'complete' for r in rs.values())
+        if smoke_failures[condition] / len(rs) > .05 and not waive_smoke_gate:
+            raise RuntimeError(f'More than 5% smoke failures for {condition}; audit them, then freeze with '
+                               '--waive-smoke-gate if they are model behaviour rather than pipeline faults')
     frozen = dict(signature=protocol_signature(), source_sha256=source_hashes(),
                   harness_binary_sha256=digest((ROOT/'.runtime/opencode').read_bytes()),
                   data=read(CACHE/'data_receipt.json'), models=read(RUNS/'model_snapshot.json')['models'],
-                  threshold=P['threshold'], at=dt.datetime.now(dt.timezone.utc).isoformat())
+                  threshold=P['threshold'], at=dt.datetime.now(dt.timezone.utc).isoformat(),
+                  reused_jev_signature=signature_for(json.loads((ROOT/P['reuse_jev']['from_protocol']).read_text()))
+                  if P.get('reuse_jev') else None,
+                  smoke_failures=smoke_failures, smoke_gate=SMOKE_GATE_WAIVER if waive_smoke_gate else 'applied (<= 5% failures)')
     path = RUNS/'frozen_protocol.json'
     if path.exists():
         old = read(path)
@@ -586,7 +647,7 @@ def freeze():
         print('Existing frozen protocol retained')
         return
     dump(path, frozen)
-    dump(ROOT/'clinc_frozen.json', frozen)
+    dump(ROOT/f'clinc_frozen{SUFFIX}.json', frozen)
     print(json.dumps({k: frozen[k] for k in ('signature', 'threshold', 'at')}, indent=2))
 
 
@@ -683,15 +744,78 @@ def analyze(split):
         latency=dict(agent_p50_s=percentile([o['agent_s'] for o in outcomes], .5), agent_p95_s=percentile([o['agent_s'] for o in outcomes], .95),
                      with_jev_p50_s=percentile([o['with_jev_s'] for o in outcomes], .5), with_jev_p95_s=percentile([o['with_jev_s'] for o in outcomes], .95)),
         spend=Ledger(RUNS/'ledger.sqlite3').status())
-    dump(ROOT/f'clinc_evidence_{split}.json', evidence)
+    if P.get('reuse_jev'):
+        evidence['reused_jev_from'] = P['reuse_jev']['from_protocol']
+    if P.get('compare_with_agent'):
+        evidence['vs_reference'] = compare_with_reference(rows, outcomes, split)
+    dump(ROOT/f'clinc_evidence{SUFFIX}_{split}.json', evidence)
     a, h, j = policies['agent'], policies['with_jev'], policies['jev']
     print(f"{split}: n={len(rows)}  not collected={missing}  failures={evidence['failures']}")
-    for name, s in (('agent (current)', a), ('with Jev', h), ('Jev alone', j)):
-        print(f"  {name:16} accuracy {s['accuracy']:.3f}  in-scope {s['in_scope_accuracy'] if s['in_scope_accuracy'] is None else round(s['in_scope_accuracy'], 3)}  "
+    for name, s in (('agent (' + P['strong_model'].split('/')[-1] + ')', a), ('with Jev', h), ('Jev alone', j)):
+        print(f"  {name:20} accuracy {s['accuracy']:.3f}  in-scope {s['in_scope_accuracy'] if s['in_scope_accuracy'] is None else round(s['in_scope_accuracy'], 3)}  "
               f"oos {s['oos_accuracy'] if s['oos_accuracy'] is None else round(s['oos_accuracy'], 3)}  mean cost ${s['mean_cost_usd']:.5f}")
     print(f"  Jev answered {len(used)}/{len(rows)} ({100 * len(used) / len(rows):.0f}%); McNemar b={b} c={c} p={evidence['accuracy_test']['p_value']:.4f}; "
           f"cost change {100 * (evidence['cost_test']['relative_change'] or 0):+.1f}% (p≈{evidence['cost_test']['p_normal_approx']:.2g})")
-    print(f"  spend so far ${evidence['spend']['accounted_usd']:.4f}; wrote clinc_evidence_{split}.json")
+    if evidence.get('vs_reference'):
+        ref = evidence['vs_reference']
+        print(f"  vs {ref['label']}: accuracy {ref['reference']['accuracy']:.3f}, mean cost ${ref['reference']['mean_cost_usd']:.5f}")
+        for policy in ('agent', 'with_jev'):
+            t = ref[policy]
+            print(f"    {policy:9} accuracy {t['accuracy_difference']:+.4f}  McNemar b={t['policy_right_reference_wrong']} "
+                  f"c={t['policy_wrong_reference_right']} p={t['p_value']:.4f}  cost {100 * t['relative_cost_change']:+.1f}% (p≈{t['cost_p_normal_approx']:.2g})")
+    print(f"  spend so far ${evidence['spend']['accounted_usd']:.4f}; wrote clinc_evidence{SUFFIX}_{split}.json")
+
+
+def compare_with_reference(rows, outcomes, split):
+    """Paired comparison of this protocol's policies with another protocol's agent on the same utterances."""
+    cw = P['compare_with_agent']
+    other = json.loads((ROOT/cw['protocol']).read_text())
+    _, ref = foreign_results(cw['protocol'], other.get('runs_dir', 'runs/clinc150'), split, 'agent')
+    reference = {o['id']: o for o in combine(rows, {}, ref, P['threshold'])}
+    cost_key = {'agent': 'agent_cost', 'with_jev': 'with_jev_cost'}
+    out = dict(label=cw['label'], protocol=cw['protocol'], reference_signature=signature_for(other)[:16],
+               reference_missing=len({r['id'] for r in rows} - set(ref)),
+               reference=summarize(list(reference.values()), 'agent'))
+    for policy in ('agent', 'with_jev'):
+        b = sum(o[policy] == o['gold'] and reference[o['id']]['agent'] != o['gold'] for o in outcomes)
+        c = sum(o[policy] != o['gold'] and reference[o['id']]['agent'] == o['gold'] for o in outcomes)
+        diffs = [o[cost_key[policy]] - reference[o['id']]['agent_cost'] for o in outcomes]
+        t = paired_t(diffs)
+        ref_mean = out['reference']['mean_cost_usd']
+        out[policy] = dict(policy_right_reference_wrong=b, policy_wrong_reference_right=c,
+                           accuracy_difference=(sum(o[policy] == o['gold'] for o in outcomes) -
+                                                sum(reference[o['id']]['agent'] == o['gold'] for o in outcomes)) / len(outcomes),
+                           p_value=mcnemar_exact(b, c), cost_difference_mean=t['mean'], cost_t=t['t'],
+                           cost_p_normal_approx=t['p_normal_approx'], cost_bootstrap_95=bootstrap_ci(diffs, P['seed']),
+                           relative_cost_change=(sum(o[cost_key[policy]] for o in outcomes) / len(outcomes)) / ref_mean - 1 if ref_mean else None)
+    return out
+
+
+def show_status(width=28):
+    """Safe to run from a second terminal while collect is running (reads files only, no calls)."""
+    spend = Ledger(RUNS/'ledger.sqlite3').status()
+    print(f"{P['name']}  ({RUNS.relative_to(ROOT)})")
+    print(f"spent ${spend['accounted_usd']:.4f} of ${P['total_budget_usd']}  "
+          + '  '.join(f"{k} ${v:.4f}/${P['phase_budget_usd'][k]}" for k, v in spend['phases'].items())
+          + (f"  (${spend['reserved_usd']:.4f} reserved/unresolved)" if spend['reserved_usd'] else ''))
+    for split in ('smoke', 'test'):
+        total = len(read(CACHE/(split+'.json')))
+        for condition in ('jev', 'agent'):
+            rs = results(split, condition)
+            done, failed = len(rs), sum(r['status'] != 'complete' for r in rs.values())
+            filled = int(width * done / total)
+            note = '  (reused from ' + P['reuse_jev']['from_protocol'] + ')' if condition == 'jev' and P.get('reuse_jev') else ''
+            print(f"  {split:5} {condition:5} [{'█' * filled}{'░' * (width - filled)}] {done}/{total} "
+                  f"({100 * done / total:.1f}%)  {total - done} left  failures {failed}{note}")
+    started = [p.stat().st_mtime for p in (RUNS/protocol_signature()[:16]/'test').glob('*/agent/result.json')] \
+        if (RUNS/protocol_signature()[:16]/'test').exists() else []
+    if len(started) >= 20:
+        total = len(read(CACHE/'test.json'))
+        recent = sorted(started)[-200:]
+        rate = (len(recent) - 1) / max(recent[-1] - recent[0], 1e-9)
+        if len(started) < total:
+            print(f"  test agent rate ~{rate * 60:.0f}/min over the last {len(recent)} results; "
+                  f"ETA ~{clock((total - len(started)) / rate)} if still running")
 
 
 def key_from_environment():
@@ -710,29 +834,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('action', choices=['prepare', 'snapshot', 'collect', 'freeze', 'analyze', 'status', 'pack'])
     parser.add_argument('--split', choices=['smoke', 'test'], default='smoke')
-    parser.add_argument('--conditions', nargs='+', choices=['jev', 'agent'], default=['jev', 'agent'])
+    parser.add_argument('--conditions', nargs='+', choices=['jev', 'agent'], default=None,
+                        help='default: jev and agent, or only agent when the protocol reuses Jev decisions')
     parser.add_argument('--limit', type=int, default=0, help='0 means the complete split')
     parser.add_argument('--offset', type=int, default=0)
     parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--waive-smoke-gate', action='store_true',
+                        help='freeze only: skip the 5%% smoke-failure check after auditing the failures; the reason is recorded')
     args = parser.parse_args()
+    if args.conditions is None:
+        args.conditions = ['agent'] if P.get('reuse_jev') else ['jev', 'agent']
     if args.action == 'prepare':
         prepare()
     elif args.action == 'snapshot':
         RUNS.mkdir(parents=True, exist_ok=True)
         snapshot(key_from_environment())
     elif args.action == 'freeze':
-        freeze()
+        freeze(args.waive_smoke_gate)
     elif args.action == 'analyze':
         analyze(args.split)
     elif args.action == 'status':
-        print(json.dumps(Ledger(RUNS/'ledger.sqlite3').status(), indent=2))
-        for split in ('smoke', 'test'):
-            print(split, json.dumps({c: dict(n=len(rs := results(split, c)), failures=sum(r['status'] != 'complete' for r in rs.values()))
-                                     for c in ('jev', 'agent')}))
+        show_status()
     elif args.action == 'pack':
         # One solid xz stream: the 151-label catalog repeated in every agent prompt compresses
         # away (zip compresses files separately and would exceed GitHub's 100 MB file limit).
-        archive = ROOT/'clinc_runs.tar.xz'
+        archive = ROOT/f'clinc_runs{SUFFIX}.tar.xz'
         paths = [p for p in sorted(RUNS.rglob('*'))
                  if p.is_file() and not p.name.endswith(('.sqlite3', '-wal', '-shm', '.lock'))]
         print(f'packing {len(paths)} files ...', flush=True)
@@ -742,7 +868,7 @@ def main():
             for name in ('data_receipt.json', 'catalog.json'):
                 tar.add(CACHE/name, 'clinc_data/'+name)
         size = archive.stat().st_size
-        dump(ROOT/'clinc_archive.json', dict(file=archive.name, sha256=digest(archive.read_bytes()), bytes=size, files=len(paths) + 2))
+        dump(ROOT/f'clinc_archive{SUFFIX}.json', dict(file=archive.name, sha256=digest(archive.read_bytes()), bytes=size, files=len(paths) + 2))
         print(f'{archive} ({size / 1e6:.1f} MB)' + ('  WARNING: over GitHub\'s 100 MB file limit' if size > 100e6 else ''))
     else:
         if not 1 <= args.workers <= 24:
