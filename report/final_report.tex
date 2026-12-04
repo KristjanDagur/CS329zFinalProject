@@ -73,7 +73,14 @@ Policy & Accuracy (\%) & Cost (USD) & Jev share (\%) \\
 \end{tabular}
 \end{table}
 
-\paragraph{Intent classification.} Jev answered \BkCoverage\% of BANKING77 and \ClCoverage\% of CLINC150 utterances itself, at \BkUsedAcc\% and \ClUsedAcc\% accuracy (Table~\ref{tab:intent}). Cost fell by \BkCostCut\% and \ClCostCut\%. On BANKING77 accuracy changed by $\BkDiff$ points, a significant loss (\BkOnlyJev{} vs \BkOnlyAgent{} discordant utterances, McNemar $p = \BkP$); on CLINC150 by $\ClDiff$ points (\ClOnlyJev{} vs \ClOnlyAgent, $p = \ClP$), not significant, with an approximate 95\% interval of $\ClLow$ to $+\ClHigh$ points. On CLINC150's out-of-scope requests Jev alone (\ClJevOos\%) was more accurate than the agent (\ClAgentOos\%). \todo{BANKING77 latency; error analysis.}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/jev_coverage.pdf}
+\caption{Who answers with Jev in the loop. Each bar splits the official test utterances into those Jev answered itself (top probability at least 0.96; coloured segment) and those sent to the agent (grey), with the accuracy of each part. Colours match Figure~\ref{fig:tradeoff}: orange CLINC150, blue BANKING77; the hollow bar is the GPT-6 Luna agent. Both CLINC150 runs reuse the same Jev decisions, so the split is identical and only the agent's accuracy on the 22.9\% it receives differs. Agent failures count as incorrect. Values: \texttt{report/figures/jev\_coverage.json}.}
+\label{fig:coverage}
+\end{figure}
+
+\paragraph{Intent classification.} Jev answered \BkCoverage\% of BANKING77 and \ClCoverage\% of CLINC150 utterances itself, at \BkUsedAcc\% and \ClUsedAcc\% accuracy (Table~\ref{tab:intent}). Cost fell by \BkCostCut\% and \ClCostCut\%. On BANKING77 accuracy changed by $\BkDiff$ points, a significant loss (\BkOnlyJev{} vs \BkOnlyAgent{} discordant utterances, McNemar $p = \BkP$); on CLINC150 by $\ClDiff$ points (\ClOnlyJev{} vs \ClOnlyAgent, $p = \ClP$), not significant, with an approximate 95\% interval of $\ClLow$ to $+\ClHigh$ points. On CLINC150's out-of-scope requests Jev alone (\ClJevOos\%) was more accurate than the agent (\ClAgentOos\%). Figure~\ref{fig:coverage} shows where the answers come from: the utterances Jev keeps are the easy ones, and the agent handles a harder remainder, on which it is right 91.3\% (Sol, CLINC150), 86.7\% (Luna, CLINC150) and 90.6\% (Sol, BANKING77) of the time. \todo{BANKING77 latency; error analysis; Luna results in Table~\ref{tab:intent}.}
 
 \section{Discussion and Conclusion}
 \todo{draft.} Points to cover: a cheap decision model pays off where the expensive alternative is a whole generative step (the explorer sub-agent, the intent agent); in the coding agent a strong writer recovers from imperfect file choices, so retrieval alone captures most of the saving; Jev's confidence is useful for routing intent decisions but a certified 5\% bound needs more certification data; limitations (single rollouts on coding tasks, ten Verified tasks, public datasets).

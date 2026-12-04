@@ -10,6 +10,10 @@ Points (one per dataset x method):
 Cost is mean billed USD per item; time is median wall time per item. Writes
 report/figures/cost_speed_accuracy.{pdf,png} and the plotted values as .json.
 
+Second figure, report/figures/jev_coverage.{pdf,png,json}: for each intent run with Jev in the
+loop, the share of test queries Jev answered itself (top probability >= 0.96) and the share sent
+to the agent, with the accuracy of each part. Same colours: dataset hue, hollow = Luna agent.
+
   .runtime/plot-venv/bin/python build_figures.py      (needs matplotlib)
 """
 import json
@@ -21,6 +25,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
 
 ROOT = Path(__file__).resolve().parent
@@ -93,6 +98,69 @@ def collect():
         points.append(dict(series='clinc150_luna', dataset='clinc150', method=method, accuracy=p['accuracy'],
                            cost=p['mean_cost_usd'], time=statistics.median(times[method]), n=p['n']))
     return points
+
+
+def coverage():
+    """Who answered each query under the 0.96 rule, and how often each part was right."""
+    import clinc_probe as cp
+    rows = cp.read(cp.CACHE / 'test.json')
+    jev = cp.results('test', 'jev')
+    luna_dir = sorted((ROOT / 'runs' / 'clinc150-luna').glob('*/manifest.json'))[0].parent
+    agents = {'clinc150': cp.results('test', 'agent'),
+              'clinc150_luna': {p.parent.parent.name: json.loads(p.read_text())
+                                for p in luna_dir.glob('test/*/agent/result.json')}}
+    bars = []
+    for series, agent in agents.items():
+        out = cp.combine(rows, jev, agent, 0.96)
+        used, sent = [o for o in out if o['used_jev']], [o for o in out if not o['used_jev']]
+        bars.append(dict(series=series, n=len(out), jev_answered=len(used), sent_to_agent=len(sent),
+                         jev_accuracy=sum(o['jev'] == o['gold'] for o in used) / len(used),
+                         agent_accuracy_on_sent=sum(o['agent'] == o['gold'] for o in sent) / len(sent)))
+    # BANKING77 (Rami): accepted-by-Jev counts and errors are in his evidence; the agent's correct
+    # answers on escalated queries = all correct with Jev in the loop - Jev's correct accepted answers.
+    e = rami('intent_evidence.json')
+    acc, loop = e['candidate_acceptance'], e['metrics']['candidate_uncertified']
+    sent = loop['n'] - acc['n']
+    assert sent == e['fallback']['escalated']
+    bars.append(dict(series='banking77', n=loop['n'], jev_answered=acc['n'], sent_to_agent=sent,
+                     jev_accuracy=1 - acc['errors'] / acc['n'],
+                     agent_accuracy_on_sent=(loop['correct'] - (acc['n'] - acc['errors'])) / sent))
+    return bars
+
+
+def plot_coverage(bars):
+    agent_grey = '#dcdcdc'
+    fig, ax = plt.subplots(figsize=(5.5, 2.0))
+    agent_name = {'sol': 'GPT-6.1 Sol agent', 'luna': 'GPT-6 Luna agent'}
+    for y, b in enumerate(reversed(bars)):
+        ds, model, _ = SERIES[b['series']]
+        color, hollow = DATASETS[ds][2], model == 'luna'
+        share = 100 * b['jev_answered'] / b['n']
+        ax.barh(y, share, height=0.62, color=SURFACE if hollow else color, edgecolor=color if hollow else SURFACE,
+                linewidth=1.6 if hollow else 1.5, zorder=2)
+        ax.barh(y, 100 - share, left=share, height=0.62, color=agent_grey, edgecolor=SURFACE, linewidth=1.5, zorder=2)
+        ax.text(2, y, f"Jev answers {share:.1f}%  ·  {100 * b['jev_accuracy']:.1f}% correct", ha='left', va='center',
+                fontsize=7, color=TEXT, zorder=3)
+        ax.text(share + 2, y, f"Agent {100 - share:.1f}%\n{100 * b['agent_accuracy_on_sent']:.1f}% correct", ha='left',
+                va='center', fontsize=6.6, color=TEXT, linespacing=1.05, zorder=3)
+    ax.set_yticks(range(len(bars)))
+    ax.set_yticklabels([f"{DATASETS[SERIES[b['series']][0]][0]}\n{agent_name[SERIES[b['series']][1]]}" for b in reversed(bars)],
+                       fontsize=7.5, color=TEXT, linespacing=1.1)
+    ax.set_xlim(0, 100)
+    ax.set_xticks([0, 25, 50, 75, 100])
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f'{x:g}%'))
+    ax.set_xlabel('Share of test queries')
+    ax.grid(True, axis='x', color=GRID, linewidth=0.6, zorder=0)
+    ax.tick_params(length=0)
+    for side in ('top', 'right', 'left'):
+        ax.spines[side].set_visible(False)
+    legend = [Patch(facecolor='#8c8c8c', edgecolor=SURFACE, label='Answered by Jev (top probability ≥ 0.96)'),
+              Patch(facecolor=agent_grey, edgecolor=SURFACE, label='Below 0.96: sent to the agent')]
+    fig.legend(handles=legend, loc='lower center', ncol=2, bbox_to_anchor=(0.55, -0.01), frameon=False, fontsize=7,
+               handlelength=1.2, columnspacing=1.6, labelcolor=TEXT)
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    fig.savefig(OUT / 'jev_coverage.pdf', bbox_inches='tight')
+    fig.savefig(OUT / 'jev_coverage.png', dpi=200, bbox_inches='tight')
 
 
 def usd(x, _):
@@ -204,6 +272,13 @@ def main():
     for p in points:
         print(f"{p['series']:13} {p['method']:9} accuracy {100 * p['accuracy']:6.2f}%  cost ${p['cost']:.5f}  median {p['time']:6.2f}s  n={p['n']}")
     print('wrote', OUT / 'cost_speed_accuracy.pdf')
+    bars = coverage()
+    (OUT / 'jev_coverage.json').write_text(json.dumps(bars, indent=1) + '\n')
+    plot_coverage(bars)
+    for b in bars:
+        print(f"{b['series']:13} Jev answered {b['jev_answered']}/{b['n']} ({100 * b['jev_answered'] / b['n']:.1f}%) at "
+              f"{100 * b['jev_accuracy']:.1f}%; agent got {b['sent_to_agent']} at {100 * b['agent_accuracy_on_sent']:.1f}%")
+    print('wrote', OUT / 'jev_coverage.pdf')
 
 
 if __name__ == '__main__':
