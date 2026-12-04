@@ -1,0 +1,171 @@
+"""Analysis of the SWE-bench Verified v3 evaluation, following the frozen plan in verified_protocol_v3.json.
+
+Reads runs/verified-v3/*/result.json and writes verified_v3_evidence.json plus a readable
+summary on stdout. Comparisons are paired by task over tasks where both runs completed. Per the
+frozen failure policy every completed run counts: empty patches, timeouts and forbidden changes
+are unresolved, never excluded.
+
+    uv run --no-project --python 3.12 --with scipy python verified_v3_analysis.py
+"""
+import collections
+import json
+import math
+import random
+import re
+from pathlib import Path
+
+from scipy import stats
+
+ROOT = Path(__file__).resolve().parent
+PROTOCOL = json.loads((ROOT / 'verified_protocol_v3.json').read_text())
+RUNS = ROOT / PROTOCOL['runs_dir']
+TASKS = {r['instance_id']: r for r in json.loads((ROOT / PROTOCOL['cache_dir'] / 'tasks.json').read_text())}
+SETS = list(PROTOCOL['model_sets'])
+BOOT_N, BOOT_SEED = 2000, 'cs329z-v3'
+
+
+def load():
+    runs = {}
+    for p in sorted(RUNS.glob(f"{PROTOCOL['run_prefix']}-*/result.json")):
+        r = json.loads(p.read_text())
+        runs[(r['model_set'], r['writer_mode'], r['condition'], r['task'])] = r
+    return runs
+
+
+def completed(r):
+    """A completed run (result.json written). Empty patches count as unresolved."""
+    return r is not None
+
+
+def mcnemar(a, b):
+    """Exact two-sided McNemar test on paired booleans."""
+    only_a = sum(x and not y for x, y in zip(a, b))
+    only_b = sum(y and not x for x, y in zip(a, b))
+    n = only_a + only_b
+    p = 1.0 if n == 0 else min(1.0, stats.binomtest(only_a, n, 0.5).pvalue)
+    return {'n_pairs': len(a), 'a_resolved': sum(a), 'b_resolved': sum(b),
+            'a_only': only_a, 'b_only': only_b, 'p_exact': p}
+
+
+def paired_numeric(a, b):
+    diffs = [x - y for x, y in zip(a, b)]
+    n = len(diffs)
+    mean = sum(diffs) / n
+    t = stats.ttest_rel(a, b) if n > 1 else None
+    rng = random.Random(BOOT_SEED)
+    boots = sorted(sum(diffs[rng.randrange(n)] for _ in range(n)) / n for _ in range(BOOT_N))
+    return {'n_pairs': n, 'mean_a': sum(a) / n, 'mean_b': sum(b) / n, 'mean_diff_a_minus_b': mean,
+            'ratio_a_over_b': (sum(a) / sum(b)) if sum(b) else None,
+            't_p': None if t is None or math.isnan(t.pvalue) else float(t.pvalue),
+            'boot95': [boots[int(0.025 * BOOT_N)], boots[int(0.975 * BOOT_N) - 1]]}
+
+
+def pairs(runs, left, right):
+    """left/right are (model_set, mode, condition); returns aligned run lists over tasks both completed."""
+    ids = sorted({k[3] for k in runs})
+    both = [(runs.get((*left, i)), runs.get((*right, i))) for i in ids]
+    both = [(x, y) for x, y in both if completed(x) and completed(y)]
+    return [x for x, _ in both], [y for _, y in both]
+
+
+def compare(runs, left, right, numeric=False):
+    a, b = pairs(runs, left, right)
+    out = {'a': '/'.join(left), 'b': '/'.join(right),
+           'resolved': mcnemar([r['resolved'] for r in a], [r['resolved'] for r in b])}
+    if numeric:
+        out['cost_usd'] = paired_numeric([r['accounted_cost_usd'] for r in a], [r['accounted_cost_usd'] for r in b])
+        out['agent_s'] = paired_numeric([r['agent_elapsed_s'] for r in a], [r['agent_elapsed_s'] for r in b])
+    return out
+
+
+def gold_files(iid):
+    repo = TASKS[iid]['repo']
+    roots = PROTOCOL['source_roots'][repo]
+    return {p for p in re.findall(r'^diff --git a/(\S+) b/', TASKS[iid]['patch'], flags=re.M)
+            if any(p.startswith(r + '/') for r in roots) and p.endswith('.py') and 'tests' not in Path(p).parts}
+
+
+def cell_table(runs):
+    table = {}
+    for s in SETS:
+        for mode in PROTOCOL['writer_modes']:
+            for c in PROTOCOL['conditions']:
+                g = [r for k, r in runs.items() if k[:3] == (s, mode, c)]
+                if not g:
+                    continue
+                ok = [r for r in g if completed(r)]
+                hits = [bool(gold_files(r['task']) & set(r.get('selected_files') or [])) for r in ok
+                        if r.get('selected_files')]
+                table[f'{s}/{mode}/{c}'] = {
+                    'runs': len(g), 'graded': sum(r.get('grading_status') == 'graded' for r in g),
+                    'empty_patch': sum(r.get('grading_status') == 'empty_patch' for r in g), 'resolved': sum(r['resolved'] for r in ok),
+                    'resolved_rate': sum(r['resolved'] for r in ok) / len(ok) if ok else None,
+                    'mean_cost_usd': sum(r['accounted_cost_usd'] for r in ok) / len(ok),
+                    'mean_agent_s': sum(r['agent_elapsed_s'] for r in ok) / len(ok),
+                    'mean_wall_s': sum(r['wall_s'] for r in ok) / len(ok),
+                    'gold_hit_rate': sum(hits) / len(hits) if hits else None,
+                    'mean_run_tests_calls': sum(r['run_tests_calls'] for r in ok) / len(ok),
+                    'fallbacks': sum(r['fallbacks'] for r in g), 'timeouts': sum(r['timed_out'] for r in g),
+                    'forbidden_change_runs': sum(bool(r.get('forbidden_changes')) for r in g),
+                    'incomplete_costs': sum(not r.get('costs_complete', True) for r in g)}
+    return table
+
+
+def per_repo(runs):
+    out = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0]))
+    for (s, mode, c, _), r in runs.items():
+        if completed(r):
+            cell = out[r['repo']][f'{s}/{mode}/{c}']
+            cell[0] += r['resolved']
+            cell[1] += 1
+    return {repo: {k: f'{v[0]}/{v[1]}' for k, v in sorted(cells.items())} for repo, cells in sorted(out.items())}
+
+
+def main():
+    runs = load()
+    ev = {'protocol': PROTOCOL['protocol'], 'runs': len(runs),
+          'graded': sum(r.get('grading_status') == 'graded' for r in runs.values()),
+          'tasks': len({k[3] for k in runs}), 'total_cost_usd': sum(r['accounted_cost_usd'] for r in runs.values()),
+          'cells': cell_table(runs), 'primary': [], 'secondary': {'jev_vs_native_normal': [], 'oracle': [],
+                                                                    'search_vs_native_normal': [], 'sol_vs_luna': []},
+          'per_repo': per_repo(runs)}
+    for s in SETS:
+        ev['primary'].append(compare(runs, (s, 'restricted', 'jev'), (s, 'restricted', 'search')))
+        ev['secondary']['jev_vs_native_normal'].append(compare(runs, (s, 'normal', 'jev'), (s, 'normal', 'native'), numeric=True))
+        ev['secondary']['search_vs_native_normal'].append(compare(runs, (s, 'normal', 'search'), (s, 'normal', 'native'), numeric=True))
+        for mode in PROTOCOL['writer_modes']:
+            for other in ('jev', 'search'):
+                ev['secondary']['oracle'].append(compare(runs, (s, mode, 'oracle'), (s, mode, other)))
+    for mode in PROTOCOL['writer_modes']:
+        for c in PROTOCOL['conditions']:
+            if c in ('native',) and mode == 'restricted':
+                continue
+            ev['secondary']['sol_vs_luna'].append(compare(runs, ('sol', mode, c), ('luna', mode, c), numeric=True))
+    (ROOT / 'verified_v3_evidence.json').write_text(json.dumps(ev, indent=1) + '\n')
+
+    print(f"{ev['runs']} runs, {ev['graded']} graded, {ev['tasks']} tasks, ${ev['total_cost_usd']:.2f}\n")
+    print(f"{'cell':28} {'resolved':>9} {'rate':>6} {'empty':>5} {'cost$':>7} {'agent_s':>8} {'gold@sel':>8} {'tests':>6}")
+    for k, v in ev['cells'].items():
+        hit = '' if v['gold_hit_rate'] is None else f"{v['gold_hit_rate']:.2f}"
+        print(f"{k:28} {v['resolved']:>4}/{v['runs']:<4} {v['resolved_rate']:>6.3f} {v['empty_patch']:>5} {v['mean_cost_usd']:>7.4f} "
+              f"{v['mean_agent_s']:>8.1f} {hit:>8} {v['mean_run_tests_calls']:>6.2f}")
+
+    def line(c):
+        m = c['resolved']
+        s = f"{c['a']} vs {c['b']}: {m['a_resolved']} vs {m['b_resolved']} of {m['n_pairs']} (a-only {m['a_only']}, b-only {m['b_only']}) p={m['p_exact']:.3f}"
+        for f in ('cost_usd', 'agent_s'):
+            if f in c:
+                x = c[f]
+                s += f"\n    {f}: {x['mean_a']:.4g} vs {x['mean_b']:.4g}, diff {x['mean_diff_a_minus_b']:.4g} CI [{x['boot95'][0]:.4g}, {x['boot95'][1]:.4g}] t p={x['t_p']:.3g}"
+        return s
+    print('\nPRIMARY (restricted, jev vs search)')
+    for c in ev['primary']:
+        print(' ', line(c))
+    for name, group in ev['secondary'].items():
+        print(f'\n{name}')
+        for c in group:
+            print(' ', line(c))
+
+
+if __name__ == '__main__':
+    main()

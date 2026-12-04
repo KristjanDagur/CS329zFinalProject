@@ -1,6 +1,6 @@
-# SWE-bench Verified v3: Sol vs Luna, restricted writer and oracle — running, December 4, 2026
+# SWE-bench Verified v3: Sol vs Luna, restricted writer and oracle — completed, December 4, 2026
 
-**Active claim:** `SWE-bench Verified v3 | Ómar with Claude | omar | 2026-12-03 | dependency: verified-explore-v1/v2 method, Docker, swebench 5.0.2 | artifact: verified_probe_v3.py, verified_protocol_v3.json, verified_sample_v3.json, runs/verified-v3`.
+**Claim (released December 4):** `SWE-bench Verified v3 | Ómar with Claude | omar | 2026-12-03 | dependency: verified-explore-v1/v2 method, Docker, swebench 5.0.2 | artifact: verified_probe_v3.py, verified_protocol_v3.json, verified_sample_v3.json, runs/verified-v3`.
 
 **What this measures.** On 100 SWE-bench Verified tasks (the v1 sampling rule at N=100; contains the frozen 50), for two model sets (GPT-6.1-Sol and GPT-6-Luna, each as both writer and native explorer): the normal writer with four file sources (native explorer, Jev top three of BM25's 12, BM25 top three, oracle gold files) and the restricted writer (may read/edit only the three files chosen before launch) with Jev, BM25 and oracle. One rollout per task and arm, 1,400 runs, paired by task. Primary question: restricted writer, Jev vs BM25 (exact McNemar). Analysis plan, budget ($70 hard cap over four lanes) and failure policy are in [`verified_protocol_v3.json`](verified_protocol_v3.json), committed before the evaluation run.
 
@@ -17,7 +17,23 @@ uv run --no-project --python 3.12 python verified_probe_v3.py snapshot
 for i in 0 1 2 3; do caffeinate -i uv run --no-project --python 3.12 python verified_probe_v3.py batch --lane $i --delete-workspace --remove-images & done
 uv run --no-project --python 3.12 python verified_probe_v3.py summarize
 ```
-**Exact next action:** monitor the four lanes, rerun recorded infrastructure failures once under new run IDs, then write the frozen analysis.
+**Collection.** Four lanes, 00:07–09:14 on December 4 (9 h 7 min), **1,386/1,386 runs** on 99 tasks (`psf__requests-2317` failed the gold-resolves check and was dropped, not replaced). Zero infrastructure failures, reruns, timeouts, fallbacks or forbidden changes; one source hash for all runs. Accounted spend **$47.52** of the $70 cap (six runs keep a conservative reservation because a request's cost never settled).
+
+**Results** ([`verified_v3_analysis.py`](verified_v3_analysis.py) → [`verified_v3_evidence.json`](verified_v3_evidence.json); every run counts, empty patches are unresolved):
+
+| Resolved of 99 | Sol normal | Sol restricted | Luna normal | Luna restricted |
+|---|---|---|---|---|
+| native explorer | 83 ($0.099, 69 s) | — | 68 ($0.0088, 59 s) | — |
+| Jev top 3 | 84 ($0.057, 38 s) | 75 | 65 ($0.0057, 48 s) | 58 |
+| BM25 top 3 | 83 ($0.060, 40 s) | 55 | 67 ($0.0055, 44 s) | 40 |
+| oracle | 82 | 83 | 63 | 67 |
+
+- **Primary (restricted, Jev vs BM25):** Sol 75 vs 55 (21 Jev-only, 1 BM25-only, exact McNemar p < 0.001); Luna 58 vs 40 (23 vs 5, p = 0.001). Jev's three files contained a gold file in 85% of tasks vs 63% for BM25; BM25 runs ended with an empty patch 32 (Sol) and 34 (Luna) times vs 11 and 17 for Jev.
+- **Normal writer, Jev vs native:** resolved rates do not differ (Sol 84 vs 83, p = 1.0; Luna 65 vs 68, p = 0.58). Jev costs 42% less for Sol (−$0.042/task, 95% bootstrap CI −$0.046 to −$0.038) and 36% less for Luna, and cuts agent time by 31 s (Sol) and 10 s (Luna). BM25 alone gives the same savings, so in the normal mode the saving comes from replacing the explorer, not from Jev's choice.
+- **Oracle:** restricted Jev is 8 (Sol) and 9 (Luna) tasks below the oracle (p = 0.077, 0.078). Sol beats Luna in every cell (p < 0.001) at about 10× the cost.
+- Not significant is not equivalence (frozen rule). One rollout per arm.
+
+**Exact next action:** team review; add the table and the primary test to the coding section of `report/final_report.tex`. No paid job is running; the claim above is released.
 
 # Fixed retrieval on BANKING77 — completed December 1, 2026
 
