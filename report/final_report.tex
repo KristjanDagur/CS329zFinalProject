@@ -23,7 +23,7 @@
 \begin{center}\small Code, protocols and run archives: \url{https://github.com/KristjanDagur/CS329zFinalProject}\end{center}
 
 \begin{abstract}
-Agents built on frontier models spend much of their budget on routine decisions. We test whether a small typed decision model, Jev, can take over such decisions inside existing agents without losing quality. In a coding agent (OpenCode on SWE-bench tasks), replacing the generative explorer sub-agent with retrieval plus one Jev decision cut cost by about half and agent time by about 40\% at equal repair success on SWE-bench Verified. In intent classification, letting Jev answer the utterances it is confident about and escalating the rest to a GPT-6.1-Sol agent cut cost by \BkCostCut\% on BANKING77 and \ClCostCut\% on CLINC150; accuracy fell by a significant $\BkDiff$ points on BANKING77 and by a non-significant $\ClDiff$ points on CLINC150. \todo{finalize once remaining runs are in.}
+Agents built on frontier models spend much of their budget on routine decisions. We test whether a small typed decision model, Jev, can take over such decisions inside existing agents without losing quality. In a coding agent (OpenCode on SWE-bench tasks), replacing the generative explorer sub-agent with retrieval plus one Jev decision cut cost by about half and agent time by about 40\% at equal repair success on SWE-bench Verified. In intent classification, letting Jev answer the cases it is confident about and escalating the rest to a GPT-6.1-Sol agent cut cost by \BkCostCut\% on BANKING77 and \ClCostCut\% on CLINC150; accuracy fell by a significant $\BkDiff$ points on BANKING77 and by a non-significant $\ClDiff$ points on CLINC150. \todo{finalize once remaining runs are in.}
 \end{abstract}
 
 \section{Introduction}
@@ -38,12 +38,12 @@ FrugalGPT \citep{frugalgpt} queries models of increasing cost in sequence and ac
 
 \section{Environment \& Data}
 \paragraph{Coding tasks.} Real GitHub issues with upstream fixes and regression tests from SWE-bench \citep{swebench}: the pydicom issues of the development split (\AgValid{} usable), ten tasks from SWE-bench Verified \citep{verified,verifieddata} drawn from a frozen stratified sample, and all \LocTotal{} development issues for an agent-free file-selection study. Verified patches are graded by the official Docker harness.
-\paragraph{Intent tasks.} BANKING77 \citep{banking77} (77 intents, \BkN{} test utterances) and CLINC150 \citep{clinc150} (150 intents plus out-of-scope, \ClN{} test utterances), official test sets in full.
+\paragraph{Intent tasks.} BANKING77 \citep{banking77} (77 intents, \BkN{} test cases) and CLINC150 \citep{clinc150} (150 intents plus out-of-scope, \ClN{} test cases), official test sets in full.
 \paragraph{Models and harness.} GPT-6.1-Sol is the strong model throughout; Jev 1.14 is the decision model; agents run in OpenCode 1.19.5 \citep{opencode}. Every task list and protocol was frozen and committed before outcomes were observed. \todo{datasets may be in model training data; state contamination caveat.}
 
 \section{Methods}
 \paragraph{Jev inside the coding agent.} The writer (GPT-6.1-Sol) delegates localization to OpenCode's explorer before editing. In the current setup the explorer is a second GPT-6.1-Sol agent. In the with-Jev setup only that call changes: BM25 retrieval proposes 12 implementation files, Jev scores each in one decision call, and the top three are returned; the writer still writes and tests the patch. \todo{one paragraph on the restricted-writer and oracle controls.}
-\paragraph{Jev in the loop for intent decisions.} The current setup is a GPT-6.1-Sol agent with tools to search labelled training examples. With Jev, Jev picks one label from the full catalog with a probability per label; its answer is used when the top probability is at least 0.96 and the agent answers otherwise. Both run on every test utterance, so the policy is evaluated as a paired replay with the cost of the calls it actually uses.
+\paragraph{Jev in the loop for intent decisions.} The current setup is a GPT-6.1-Sol agent with tools to search labelled training examples. With Jev, Jev picks one label from the full catalog with a probability per label; its answer is used when the top probability is at least 0.96 and the agent answers otherwise. Both run on every test case, so the policy is evaluated as a paired replay with the cost of the calls it actually uses.
 \paragraph{Statistics.} Paired per-item comparisons: exact McNemar tests for accuracy, paired $t$-tests and bootstrap intervals for cost and time. Failures and invalid outputs count as errors. \todo{repeated rollouts for the coding agent.}
 
 \section{Results}
@@ -51,7 +51,7 @@ FrugalGPT \citep{frugalgpt} queries models of increasing cost in sequence and ac
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/cost_speed_accuracy.pdf}
-\caption{What adding Jev does in each experiment. Each arrow goes from an agent working alone (circle) to the same agent with Jev in the loop (square); the label gives the saving. Filled markers: GPT-6.1-Sol agent (the current setup); hollow markers: GPT-6 Luna agent, CLINC150 only. Triangles: Jev alone, intent tasks only (its CLINC150 decisions are shared by both agents). (a) Mean billed cost per item; (b) median wall time per item; both log scales. SWE-bench Verified: ten tasks, accuracy is tasks resolved, Jev replaces the explorer sub-agent, time excludes grading. BANKING77 and CLINC150: all official test utterances; Jev answers when its top probability is at least 0.96; times come from runs with concurrent workers and include queueing, so they indicate rather than measure deployed latency. Values: \texttt{report/figures/cost\_speed\_accuracy.json}.}
+\caption{What adding Jev does in each experiment. Each arrow goes from an agent working alone (circle) to the same agent with Jev in the loop (square); the label gives the saving. Filled markers: GPT-6.1-Sol agent (the current setup); hollow markers: GPT-6 Luna agent, CLINC150 only. Triangles: Jev alone, intent tasks only (its CLINC150 decisions are shared by both agents). (a) Mean billed cost per item; (b) median wall time per item; both log scales. SWE-bench Verified: ten tasks, accuracy is tasks resolved, Jev replaces the explorer sub-agent, time excludes grading. BANKING77 and CLINC150: all official test cases; Jev answers when its top probability is at least 0.96; times come from runs with concurrent workers and include queueing, so they indicate rather than measure deployed latency. Values: \texttt{report/figures/cost\_speed\_accuracy.json}.}
 \label{fig:tradeoff}
 \end{figure}
 
@@ -61,7 +61,7 @@ Figure~\ref{fig:tradeoff} summarizes all three experiments: in every one, adding
 
 \begin{table}[t]
 \centering
-\caption{Jev in the loop for intent classification, all official test utterances, one rollout each. Cost is mean USD per utterance for the calls each policy uses; Jev share is the percentage of utterances Jev answers itself. BANKING77 is Rami's study; CLINC150 transfers its 0.96 threshold unchanged.}
+\caption{Jev in the loop for intent classification, all official test cases, one rollout each. Cost is mean USD per case for the calls each policy uses; Jev share is the percentage of cases Jev answers itself. BANKING77 is Rami's study; CLINC150 transfers its 0.96 threshold unchanged.}
 \label{tab:intent}
 \small
 \begin{tabular}{lrrr}
@@ -76,11 +76,18 @@ Policy & Accuracy (\%) & Cost (USD) & Jev share (\%) \\
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/jev_coverage.pdf}
-\caption{Who answers with Jev in the loop. Each bar splits the official test utterances into those Jev answered itself (top probability at least 0.96; coloured segment) and those sent to the agent (grey), with the accuracy of each part. Colours match Figure~\ref{fig:tradeoff}: orange CLINC150, blue BANKING77; the hollow bar is the GPT-6 Luna agent. Both CLINC150 runs reuse the same Jev decisions, so the split is identical and only the agent's accuracy on the 22.9\% it receives differs. Agent failures count as incorrect. Values: \texttt{report/figures/jev\_coverage.json}.}
+\caption{Who answers with Jev in the loop. Each bar splits the official test cases into those Jev answered itself (top probability at least 0.96; coloured segment) and those sent to the agent (grey), with the accuracy of each part. Colours match Figure~\ref{fig:tradeoff}: orange CLINC150, blue BANKING77; the hollow bar is the GPT-6 Luna agent. Both CLINC150 runs reuse the same Jev decisions, so the split is identical and only the agent's accuracy on the 22.9\% it receives differs. Agent failures count as incorrect. Values: \texttt{report/figures/jev\_coverage.json}.}
 \label{fig:coverage}
 \end{figure}
 
-\paragraph{Intent classification.} Jev answered \BkCoverage\% of BANKING77 and \ClCoverage\% of CLINC150 utterances itself, at \BkUsedAcc\% and \ClUsedAcc\% accuracy (Table~\ref{tab:intent}). Cost fell by \BkCostCut\% and \ClCostCut\%. On BANKING77 accuracy changed by $\BkDiff$ points, a significant loss (\BkOnlyJev{} vs \BkOnlyAgent{} discordant utterances, McNemar $p = \BkP$); on CLINC150 by $\ClDiff$ points (\ClOnlyJev{} vs \ClOnlyAgent, $p = \ClP$), not significant, with an approximate 95\% interval of $\ClLow$ to $+\ClHigh$ points. On CLINC150's out-of-scope requests Jev alone (\ClJevOos\%) was more accurate than the agent (\ClAgentOos\%). Figure~\ref{fig:coverage} shows where the answers come from: the utterances Jev keeps are the easy ones, and the agent handles a harder remainder, on which it is right 91.3\% (Sol, CLINC150), 86.7\% (Luna, CLINC150) and 90.6\% (Sol, BANKING77) of the time. \todo{BANKING77 latency; error analysis; Luna results in Table~\ref{tab:intent}.}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/jev_scores.pdf}
+\caption{Distribution of Jev's score (the probability of its top label, the value compared with the 0.96 threshold) on each intent test set. Bars are the fraction of that dataset's test cases in each 0.04-wide bin, on the same linear 0--1 scale in both panels. The dashed line is the threshold: cases to its right are answered by Jev, the rest are sent to the agent. The rightmost bin contains the scores of exactly 1.00 (51.0\% of CLINC150, 37.5\% of BANKING77). CLINC150's scores are the same in the Sol and Luna runs, which share Jev's decisions. Values: \texttt{report/figures/jev\_scores.json}.}
+\label{fig:scores}
+\end{figure}
+
+\paragraph{Intent classification.} Jev answered \BkCoverage\% of BANKING77 and \ClCoverage\% of CLINC150 cases itself, at \BkUsedAcc\% and \ClUsedAcc\% accuracy (Table~\ref{tab:intent}). Cost fell by \BkCostCut\% and \ClCostCut\%. On BANKING77 accuracy changed by $\BkDiff$ points, a significant loss (\BkOnlyJev{} vs \BkOnlyAgent{} discordant cases, McNemar $p = \BkP$); on CLINC150 by $\ClDiff$ points (\ClOnlyJev{} vs \ClOnlyAgent, $p = \ClP$), not significant, with an approximate 95\% interval of $\ClLow$ to $+\ClHigh$ points. On CLINC150's out-of-scope requests Jev alone (\ClJevOos\%) was more accurate than the agent (\ClAgentOos\%). Figure~\ref{fig:coverage} shows where the answers come from: the cases Jev keeps are the easy ones, and the agent handles a harder remainder, on which it is right 91.3\% (Sol, CLINC150), 86.7\% (Luna, CLINC150) and 90.6\% (Sol, BANKING77) of the time. Jev's scores are concentrated near 1 on both datasets (median 1.00 on CLINC150 and 0.98 on BANKING77; Figure~\ref{fig:scores}), and BANKING77's longer low-score tail is why fewer of its cases clear the threshold. \todo{BANKING77 latency; error analysis; Luna results in Table~\ref{tab:intent}.}
 
 \section{Discussion and Conclusion}
 \todo{draft.} Points to cover: a cheap decision model pays off where the expensive alternative is a whole generative step (the explorer sub-agent, the intent agent); in the coding agent a strong writer recovers from imperfect file choices, so retrieval alone captures most of the saving; Jev's confidence is useful for routing intent decisions but a certified 5\% bound needs more certification data; limitations (single rollouts on coding tasks, ten Verified tasks, public datasets).

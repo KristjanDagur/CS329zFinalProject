@@ -11,8 +11,13 @@ Cost is mean billed USD per item; time is median wall time per item. Writes
 report/figures/cost_speed_accuracy.{pdf,png} and the plotted values as .json.
 
 Second figure, report/figures/jev_coverage.{pdf,png,json}: for each intent run with Jev in the
-loop, the share of test queries Jev answered itself (top probability >= 0.96) and the share sent
+loop, the share of test cases Jev answered itself (top probability >= 0.96) and the share sent
 to the agent, with the accuracy of each part. Same colours: dataset hue, hollow = Luna agent.
+
+Third figure, report/figures/jev_scores.{pdf,png,json}: histogram of Jev's score (top label
+probability, the value compared with 0.96) on each intent test set: the fraction of that set's
+cases in each 0.04-wide bin, on a linear 0-1 axis shared by both panels. CLINC150's Jev decisions are shared by the Sol and Luna runs, so it has one
+histogram. BANKING77 scores are read from Rami's committed intent_runs.tar.xz.
 
   .runtime/plot-venv/bin/python build_figures.py      (needs matplotlib)
 """
@@ -20,6 +25,7 @@ import json
 from pathlib import Path
 import statistics
 import subprocess
+import tarfile
 
 import matplotlib
 matplotlib.use('Agg')
@@ -36,8 +42,8 @@ RAMI_COMMIT = '0ed4ff6'
 # scatter (worst CVD dE 12.6, normal-vision dE 23.0). Slot 4 fails next to orange (normal-vision
 # dE 12.4), and the Luna run is the same dataset anyway, so the agent model is encoded by fill:
 # filled = GPT-6.1 Sol agent, hollow = GPT-6 Luna agent. Text stays in text inks.
-DATASETS = {'clinc150': ('CLINC150', 'CLINC150 intents (5,500 test utterances)', '#f47230'),
-            'banking77': ('BANKING77', 'BANKING77 intents (3,080 test utterances)', '#257de0'),
+DATASETS = {'clinc150': ('CLINC150', 'CLINC150 intents (5,500 test cases)', '#f47230'),
+            'banking77': ('BANKING77', 'BANKING77 intents (3,080 test cases)', '#257de0'),
             'verified': ('SWE-bench Verified', 'SWE-bench Verified coding (10 tasks)', '#00b894')}
 # series -> dataset, agent model, direct label
 SERIES = {'clinc150': ('clinc150', 'sol', 'CLINC150\nSol agent'),
@@ -68,7 +74,7 @@ def collect():
     for cond, method in (('agent', 'current'), ('candidate_uncertified', 'with_jev'), ('jev', 'jev_alone')):
         points.append(dict(series='banking77', dataset='banking77', method=method, accuracy=b[cond]['accuracy'], cost=b[cond]['mean_usd'],
                            time=b[cond]['replay_or_load_elapsed_p50_s'], n=b[cond]['n']))
-    import clinc_probe as cp  # local module; medians need the raw per-utterance results
+    import clinc_probe as cp  # local module; medians need the raw per-case results
     if not (cp.RUNS).exists():
         raise SystemExit('runs/clinc150 missing: unpack clinc_runs.tar.xz in the repository root first')
     c = json.loads((ROOT / 'clinc_evidence_test.json').read_text())
@@ -128,6 +134,64 @@ def coverage():
     return bars
 
 
+SCORE_EDGES = [round(0.04 * i, 2) for i in range(26)]   # 0.00 ... 1.00 in 0.04 bins; 0.96 is an edge
+
+
+def jev_scores():
+    import clinc_probe as cp
+    clinc = [r['score'] for r in cp.results('test', 'jev').values() if r['status'] == 'complete']
+    signature = rami('intent_evidence.json')['signature'][:16]
+    banking = []
+    with tarfile.open(ROOT / 'intent_runs.tar.xz') as archive:   # Rami's committed raw results
+        for member in archive:
+            if member.name.startswith(f'runs/intent/{signature}/test/') and member.name.endswith('/jev/result.json'):
+                result = json.load(archive.extractfile(member))
+                if result['status'] == 'complete':
+                    banking.append(result['score'])
+    assert (len(clinc), len(banking)) == (5500, 3080), (len(clinc), len(banking))
+    out = {}
+    for ds, scores in (('clinc150', clinc), ('banking77', banking)):
+        assert min(scores) >= SCORE_EDGES[0]
+        counts = [sum(lo <= x < hi or (hi == 1.0 and x == 1.0) for x in scores)
+                  for lo, hi in zip(SCORE_EDGES, SCORE_EDGES[1:])]
+        out[ds] = dict(n=len(scores), edges=SCORE_EDGES, counts=counts,
+                       share_at_or_above_threshold=sum(x >= 0.96 for x in scores) / len(scores),
+                       share_exactly_1=sum(x == 1.0 for x in scores) / len(scores),
+                       median=statistics.median(scores))
+    return out
+
+
+def plot_scores(hist):
+    fig, axes = plt.subplots(1, 2, figsize=(5.5, 2.5), sharey=True)
+    titles = {'clinc150': 'CLINC150 (5,500 cases)', 'banking77': 'BANKING77 (3,080 cases)'}
+    for ax, ds in zip(axes, ('clinc150', 'banking77')):
+        h, color = hist[ds], DATASETS[ds][2]
+        fractions = [k / h['n'] for k in h['counts']]
+        ax.bar(h['edges'][:-1], fractions, width=0.04, align='edge', color=color, edgecolor=SURFACE,
+               linewidth=0.8, zorder=2)
+        ax.set_ylim(0, 1)
+        ax.set_yticks([0, 0.25, 0.5, 0.75, 1])
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f'{y:g}'))
+        ax.set_xlim(0, 1)
+        ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 0.96])
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f'{x:g}'))
+        ax.axvline(0.96, color=TEXT, linewidth=0.9, linestyle=(0, (3, 2)), zorder=3)
+        above = h['share_at_or_above_threshold']
+        ax.text(0.94, fractions[-1], f'Jev answers\n{above:.3f}', ha='right', va='top', fontsize=6.8,
+                color=TEXT, linespacing=1.05)
+        ax.text(0.5, 0.3, f'Sent to the agent: {1 - above:.3f}', ha='center', va='center', fontsize=6.8, color=TEXT2)
+        ax.set_title(titles[ds], loc='left', fontsize=7.5, fontweight='bold')
+        ax.set_xlabel('Jev score (top label probability)')
+        ax.grid(True, axis='y', which='major', color=GRID, linewidth=0.6, zorder=0)
+        ax.tick_params(which='both', length=0)
+        for side in ('top', 'right'):
+            ax.spines[side].set_visible(False)
+    axes[0].set_ylabel('Fraction of test cases')
+    fig.tight_layout(w_pad=1.0)
+    fig.savefig(OUT / 'jev_scores.pdf', bbox_inches='tight')
+    fig.savefig(OUT / 'jev_scores.png', dpi=200, bbox_inches='tight')
+
+
 def plot_coverage(bars):
     agent_grey = '#dcdcdc'
     fig, ax = plt.subplots(figsize=(5.5, 2.0))
@@ -149,7 +213,7 @@ def plot_coverage(bars):
     ax.set_xlim(0, 100)
     ax.set_xticks([0, 25, 50, 75, 100])
     ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f'{x:g}%'))
-    ax.set_xlabel('Share of test queries')
+    ax.set_xlabel('Share of test cases')
     ax.grid(True, axis='x', color=GRID, linewidth=0.6, zorder=0)
     ax.tick_params(length=0)
     for side in ('top', 'right', 'left'):
@@ -279,6 +343,13 @@ def main():
         print(f"{b['series']:13} Jev answered {b['jev_answered']}/{b['n']} ({100 * b['jev_answered'] / b['n']:.1f}%) at "
               f"{100 * b['jev_accuracy']:.1f}%; agent got {b['sent_to_agent']} at {100 * b['agent_accuracy_on_sent']:.1f}%")
     print('wrote', OUT / 'jev_coverage.pdf')
+    hist = jev_scores()
+    (OUT / 'jev_scores.json').write_text(json.dumps(hist, indent=1) + '\n')
+    plot_scores(hist)
+    for ds, h in hist.items():
+        print(f"{ds:10} Jev score: median {h['median']:.2f}, >= 0.96 {100 * h['share_at_or_above_threshold']:.1f}%, "
+              f"exactly 1.00 {100 * h['share_exactly_1']:.1f}%")
+    print('wrote', OUT / 'jev_scores.pdf')
 
 
 if __name__ == '__main__':
