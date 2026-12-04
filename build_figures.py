@@ -5,6 +5,8 @@ Points (one per dataset x method):
                             current setup and with Jev only - search-only was dropped)
   BANKING77 (Rami)          intent_evidence.json at origin/rami 0ed4ff6, read with `git show`
   CLINC150                  clinc_evidence_test.json + runs/clinc150 (for median times)
+  CLINC150, Luna agent      clinc_evidence_luna_test.json + runs/clinc150-luna (same Jev decisions;
+                            Jev alone is the same point as in the Sol run, so it is drawn once)
 Cost is mean billed USD per item; time is median wall time per item. Writes
 report/figures/cost_speed_accuracy.{pdf,png} and the plotted values as .json.
 
@@ -25,12 +27,20 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'report' / 'figures'
 RAMI_COMMIT = '0ed4ff6'
 
-# Categorical slots 1-3 of the reference palette: validated all-pairs for a scatter
-# (worst CVD dE 12.6, normal-vision dE 23.0). Text stays in text inks.
+# Colour = dataset: categorical slots 1-3 of the reference palette, validated all-pairs for a
+# scatter (worst CVD dE 12.6, normal-vision dE 23.0). Slot 4 fails next to orange (normal-vision
+# dE 12.4), and the Luna run is the same dataset anyway, so the agent model is encoded by fill:
+# filled = GPT-6.1 Sol agent, hollow = GPT-6 Luna agent. Text stays in text inks.
 DATASETS = {'clinc150': ('CLINC150', 'CLINC150 intents (5,500 test utterances)', '#f47230'),
             'banking77': ('BANKING77', 'BANKING77 intents (3,080 test utterances)', '#257de0'),
             'verified': ('SWE-bench Verified', 'SWE-bench Verified coding (10 tasks)', '#00b894')}
-METHODS = {'current': ('Current setup: GPT-6.1 Sol agent, no Jev', 'o'),
+# series -> dataset, agent model, direct label
+SERIES = {'clinc150': ('clinc150', 'sol', 'CLINC150\nSol agent'),
+          'clinc150_luna': ('clinc150', 'luna', 'CLINC150\nLuna agent'),
+          'banking77': ('banking77', 'sol', 'BANKING77'),
+          'verified': ('verified', 'sol', 'SWE-bench Verified')}
+AGENTS = {'sol': 'GPT-6.1 Sol agent (filled)', 'luna': 'GPT-6 Luna agent (hollow)'}
+METHODS = {'current': ('Agent alone (no Jev)', 'o'),
            'with_jev': ('With Jev', 's'),
            'jev_alone': ('Jev alone (intent tasks only)', '^')}
 TEXT, TEXT2, GRID, SURFACE = '#191919', '#666666', '#e6e6e6', '#ffffff'
@@ -47,11 +57,11 @@ def collect():
     for cond, method in (('native', 'current'), ('jev', 'with_jev')):  # search-only dropped by team decision
         g = v['conditions'][cond]
         times = [r['agent_elapsed_s'] for r in v['runs'] if r['condition'] == cond]
-        points.append(dict(dataset='verified', method=method, accuracy=g['passed'] / g['tasks'],
+        points.append(dict(series='verified', dataset='verified', method=method, accuracy=g['passed'] / g['tasks'],
                            cost=g['mean_cost_usd'], time=statistics.median(times), n=g['tasks']))
     b = rami('intent_evidence.json')['metrics']
     for cond, method in (('agent', 'current'), ('candidate_uncertified', 'with_jev'), ('jev', 'jev_alone')):
-        points.append(dict(dataset='banking77', method=method, accuracy=b[cond]['accuracy'], cost=b[cond]['mean_usd'],
+        points.append(dict(series='banking77', dataset='banking77', method=method, accuracy=b[cond]['accuracy'], cost=b[cond]['mean_usd'],
                            time=b[cond]['replay_or_load_elapsed_p50_s'], n=b[cond]['n']))
     import clinc_probe as cp  # local module; medians need the raw per-utterance results
     if not (cp.RUNS).exists():
@@ -65,8 +75,23 @@ def collect():
              'jev_alone': [r['elapsed_s'] for r in jev.values()]}
     for policy, method in (('agent', 'current'), ('with_jev', 'with_jev'), ('jev', 'jev_alone')):
         p = c['policies'][policy]
-        points.append(dict(dataset='clinc150', method=method, accuracy=p['accuracy'], cost=p['mean_cost_usd'],
+        points.append(dict(series='clinc150', dataset='clinc150', method=method, accuracy=p['accuracy'], cost=p['mean_cost_usd'],
                            time=statistics.median(times[method]), n=p['n']))
+    # Luna amendment: its own run directory; Jev decisions are the v1 ones read above.
+    luna_runs = sorted((ROOT / 'runs' / 'clinc150-luna').glob('*/manifest.json'))
+    if len(luna_runs) != 1:
+        raise SystemExit('runs/clinc150-luna missing: unpack clinc_runs_luna.tar.xz in the repository root first')
+    luna_agent = {p.parent.parent.name: json.loads(p.read_text())
+                  for p in luna_runs[0].parent.glob('test/*/agent/result.json')}
+    assert len(luna_agent) == len(rows), 'incomplete Luna test run'
+    c = json.loads((ROOT / 'clinc_evidence_luna_test.json').read_text())
+    outcomes = cp.combine(rows, jev, luna_agent, c['threshold'])
+    times = {'current': [o['agent_s'] for o in outcomes if o['agent_s'] is not None],
+             'with_jev': [o['with_jev_s'] for o in outcomes]}
+    for policy, method in (('agent', 'current'), ('with_jev', 'with_jev')):
+        p = c['policies'][policy]
+        points.append(dict(series='clinc150_luna', dataset='clinc150', method=method, accuracy=p['accuracy'],
+                           cost=p['mean_cost_usd'], time=statistics.median(times[method]), n=p['n']))
     return points
 
 
@@ -78,20 +103,32 @@ def seconds(x, _):
     return f'{x:g} s'
 
 
-def point(points, ds, method):
-    return next((p for p in points if p['dataset'] == ds and p['method'] == method), None)
+def point(points, series, method):
+    return next((p for p in points if p['series'] == series and p['method'] == method), None)
+
+
+# Label placement per panel, in points from an anchor: 'base' (the agent-alone marker), 'moved'
+# (with Jev) or 'mid' (arrow midpoint). name: (anchor, dx, dy, ha); saving: (anchor, dx, dy).
+LAYOUT = {
+    'cost': {'clinc150': dict(name=('base', 7, 0, 'left'), saving=('mid', 0, 7)),
+             'clinc150_luna': dict(name=('moved', -7, 0, 'right'), saving=('base', -4, -10)),
+             'banking77': dict(name=('base', 7, 0, 'left'), saving=('base', 7, -10)),
+             'verified': dict(name=('mid', 0, -9, 'center'), saving=('mid', 0, 7))},
+    'time': {'clinc150': dict(name=('base', 7, 0, 'left'), saving=('mid', 0, 7)),
+             'clinc150_luna': dict(name=('base', 7, -11, 'left'), saving=('mid', 0, 7)),
+             'banking77': dict(name=('base', 7, 0, 'left'), saving=('mid', -9, -10)),
+             'verified': dict(name=('mid', 0, -9, 'center'), saving=('mid', 0, 7))}}
+# 'Jev alone' label offsets in panel (a), per dataset.
+JEV_ALONE_LABEL = {'clinc150': (-6, 0, 'right'), 'banking77': (6, 0, 'left')}
 
 
 def plot(points):
     plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 8, 'axes.edgecolor': GRID,
                          'axes.labelcolor': TEXT, 'xtick.color': TEXT2, 'ytick.color': TEXT2,
                          'axes.titlecolor': TEXT, 'axes.titlesize': 9, 'axes.titleweight': 'bold'})
-    fig, axes = plt.subplots(1, 2, figsize=(5.5, 3.3), sharey=True)
-    panels = (('cost', 'Cost per item (USD, log scale)', '(a) Accuracy vs cost', usd, (6e-5, 0.3), '← cheaper'),
+    fig, axes = plt.subplots(1, 2, figsize=(5.5, 3.7), sharey=True)
+    panels = (('cost', 'Cost per item (USD, log scale)', '(a) Accuracy vs cost', usd, (3e-5, 0.3), '← cheaper'),
               ('time', 'Median time per item (log scale)', '(b) Accuracy vs speed', seconds, (0.1, 100), '← faster'))
-    # Where each dataset's name and saving label go (in points from the arrow / marker).
-    name_at = {'clinc150': ('right', 0), 'banking77': ('right', 0), 'verified': ('below', 0)}
-    saving_dy = {'clinc150': 7, 'banking77': -10, 'verified': 7}
     for ax, (key, xlabel, title, fmt, xlim, hint) in zip(axes, panels):
         ax.set_xscale('log')
         ax.set_xlim(*xlim)
@@ -108,8 +145,9 @@ def plot(points):
         ax.set_xlabel(xlabel)
         ax.set_title(title, loc='left')
         ax.text(0.01, 0.015, hint, transform=ax.transAxes, fontsize=7, color=TEXT2, ha='left', va='bottom')
-        for ds, (short, _, color) in DATASETS.items():
-            base, moved = point(points, ds, 'current'), point(points, ds, 'with_jev')
+        for series, (ds, _, label) in SERIES.items():
+            color = DATASETS[ds][2]
+            base, moved = point(points, series, 'current'), point(points, series, 'with_jev')
             x0, y0, x1, y1 = base[key], 100 * base['accuracy'], moved[key], 100 * moved['accuracy']
             ax.annotate('', xy=(x1, y1), xytext=(x0, y0), zorder=2,
                         arrowprops=dict(arrowstyle='-|>', color=color, lw=1.5, shrinkA=3.5, shrinkB=4, mutation_scale=10))
@@ -118,30 +156,41 @@ def plot(points):
             else:
                 saving = f'{x0 / x1:.0f}× faster' if x0 / x1 >= 3 else f'{x0 / x1:.1f}× faster'
             mid = (x0 * x1) ** 0.5
-            ax.annotate(saving, (mid, (y0 + y1) / 2), xytext=(0, saving_dy[ds]), textcoords='offset points',
+            place = LAYOUT[key][series]
+            anchors = {'base': (x0, y0), 'moved': (x1, y1), 'mid': (mid, (y0 + y1) / 2)}
+            anchor, dx, dy = place['saving']
+            ax.annotate(saving, anchors[anchor], xytext=(dx, dy), textcoords='offset points',
                         ha='center', va='center', fontsize=6.8, color=TEXT2)
-            where, _ = name_at[ds]
-            if where == 'right':
-                ax.annotate(short, (x0, y0), xytext=(7, 0), textcoords='offset points', ha='left', va='center',
-                            fontsize=7, color=TEXT, fontweight='bold')
-            else:
-                ax.annotate(short, (mid, (y0 + y1) / 2), xytext=(0, -9), textcoords='offset points', ha='center',
-                            va='center', fontsize=7, color=TEXT, fontweight='bold')
+            anchor, dx, dy, ha = place['name']
+            at = anchors[anchor]
+            ax.annotate(label, at, xytext=(dx, dy), textcoords='offset points', ha=ha, va='center',
+                        fontsize=7, color=TEXT, fontweight='bold', linespacing=1.0)
         if key == 'cost':
             for p in points:
                 if p['method'] == 'jev_alone':
-                    ax.annotate('Jev alone', (p[key], 100 * p['accuracy']), xytext=(6, 0), textcoords='offset points',
-                                ha='left', va='center', fontsize=6.8, color=TEXT2)
+                    dx, dy, ha = JEV_ALONE_LABEL[p['dataset']]
+                    ax.annotate('Jev alone', (p[key], 100 * p['accuracy']), xytext=(dx, dy), textcoords='offset points',
+                                ha=ha, va='center', fontsize=6.8, color=TEXT2)
         for p in points:
-            ax.scatter(p[key], 100 * p['accuracy'], s=50, marker=METHODS[p['method']][1],
-                       color=DATASETS[p['dataset']][2], edgecolors=SURFACE, linewidths=1.3, zorder=3)
+            color = DATASETS[p['dataset']][2]
+            hollow = SERIES[p['series']][1] == 'luna'
+            ax.scatter(p[key], 100 * p['accuracy'], s=50 if not hollow else 40, marker=METHODS[p['method']][1],
+                       facecolors=SURFACE if hollow else color, edgecolors=color if hollow else SURFACE,
+                       linewidths=1.6 if hollow else 1.3, zorder=3)
     axes[0].set_ylabel('Accuracy (%)  ↑ better')
-    methods = [Line2D([], [], linestyle='none', marker=m, markersize=6.5, markerfacecolor='#8c8c8c',
+    grey = '#8c8c8c'
+    methods = [Line2D([], [], linestyle='none', marker=m, markersize=6.5, markerfacecolor=grey,
                       markeredgecolor=SURFACE, label=label) for label, m in METHODS.values()]
-    # Datasets are named next to their points (colour repeats the name); the legend explains the shapes.
-    fig.legend(handles=methods, loc='lower center', ncol=3, bbox_to_anchor=(0.5, -0.005), frameon=False,
-               fontsize=7, handletextpad=0.3, columnspacing=1.4, labelcolor=TEXT)
-    fig.tight_layout(rect=(0, 0.07, 1, 1), w_pad=1.2)
+    agents = [Line2D([], [], linestyle='none', marker='o', markersize=6, markerfacecolor=grey,
+                     markeredgecolor=SURFACE, label=AGENTS['sol']),
+              Line2D([], [], linestyle='none', marker='o', markersize=5.5, markerfacecolor=SURFACE,
+                     markeredgecolor=grey, markeredgewidth=1.4, label=AGENTS['luna'])]
+    # Datasets are named next to their points (colour repeats the name); the legends explain
+    # shape (method) and fill (agent model).
+    style = dict(loc='lower center', frameon=False, fontsize=7, handletextpad=0.3, columnspacing=1.4, labelcolor=TEXT)
+    fig.legend(handles=methods, ncol=3, bbox_to_anchor=(0.5, 0.045), **style)
+    fig.legend(handles=agents, ncol=2, bbox_to_anchor=(0.5, -0.005), **style)
+    fig.tight_layout(rect=(0, 0.11, 1, 1), w_pad=1.2)
     OUT.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT / 'cost_speed_accuracy.pdf', bbox_inches='tight')
     fig.savefig(OUT / 'cost_speed_accuracy.png', dpi=200, bbox_inches='tight')
@@ -153,7 +202,7 @@ def main():
     (OUT / 'cost_speed_accuracy.json').write_text(json.dumps(points, indent=1) + '\n')
     plot(points)
     for p in points:
-        print(f"{p['dataset']:10} {p['method']:9} accuracy {100 * p['accuracy']:6.2f}%  cost ${p['cost']:.5f}  median {p['time']:6.2f}s  n={p['n']}")
+        print(f"{p['series']:13} {p['method']:9} accuracy {100 * p['accuracy']:6.2f}%  cost ${p['cost']:.5f}  median {p['time']:6.2f}s  n={p['n']}")
     print('wrote', OUT / 'cost_speed_accuracy.pdf')
 
 

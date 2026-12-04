@@ -1,4 +1,6 @@
-# CLINC150 with a GPT-6 Luna agent — in progress, December 3, 2026
+# CLINC150 with a GPT-6 Luna agent — test run completed December 4, 2026
+
+**Replication guide for the group:** [docs/REPLICATE_CLINC150.md](docs/REPLICATE_CLINC150.md) gives the formulas, the fixed ingredients, a free offline recomputation from the committed archive (checked on 2026-12-03), and the paid live rerun.
 
 **What this measures.** The same CLINC150 comparison as the November 21 run below, with one change: the agent model is `openai/gpt-6-luna` instead of `openai/gpt-6.1-sol` ([`clinc_protocol_luna.json`](clinc_protocol_luna.json)). The prompt, tools, limits, harness, 0.96 threshold, utterances and statistical tests are unchanged. **We do not evaluate how accurate either model is.** The question is how the same agent compares with and without Jev in the loop (Jev answers when confident, otherwise the agent answers). Absolute accuracy figures are reported only as context for that paired comparison.
 
@@ -7,11 +9,31 @@
 - **The 5% smoke-failure check is waived.** That check (inherited from the BANKING77 pipeline) only guards against pipeline faults before paying for the test run. Luna failed 3 of 50 smoke utterances (6%). An audit showed that all three were model behaviour: Luna answered `oos` correctly but cited no support example, where Sol had searched again or called `lookup_intent`. These count as incorrect, as they would for Sol. `freeze --waive-smoke-gate` records this reason and the smoke failure counts in `runs/clinc150-luna/frozen_protocol.json` and `clinc_frozen_luna.json`.
 - **Jev decisions are reused from the Sol run.** Jev's request does not depend on the agent model, so the 5,500 test and 50 smoke Jev decisions from `runs/clinc150` are read in place and not bought again. The loader refuses if the Jev model, instructions, labels, catalog, splits or data differ.
 
-**Caveat for interpretation.** Most of Luna's citation failures were on out-of-scope utterances, which Jev often answers confidently. Part of any accuracy gain from adding Jev may therefore come from Jev avoiding Luna's formatting failures rather than from better classification. The raw responses keep the uncited answers, so this can be quantified after the run.
+**Test results (all 5,500 official test utterances, frozen 2026-12-04 03:53 UTC, [`clinc_evidence_luna_test.json`](clinc_evidence_luna_test.json)):**
+
+| Policy | Accuracy | In-scope | Out-of-scope | Mean cost per utterance | Median / 95th pct. time |
+|---|---|---|---|---|---|
+| Luna agent alone | 94.75% (63 failures) | 97.8% | 81.1% | $0.000914 | 3.04 s / 6.55 s |
+| **Jev → Luna agent** | **96.27%** | 97.9% | 89.1% | **$0.000462** | **0.30 s** / 4.84 s |
+| Jev alone (reused) | 94.69% | 94.4% | 95.8% | $0.000248 | — |
+| Sol agent alone (v1, reference) | 97.38% | 98.2% | 93.5% | $0.016845 | 3.49 s / 7.59 s |
+
+- **Primary test (Luna agent vs Jev → Luna):** adding Jev changed 100 answers: 92 from wrong to right and 8 from right to wrong. Exact McNemar p = 3.2 × 10⁻¹⁹. Cost fell by 49.4% (paired t, p ≈ 0; bootstrap 95% CI for the mean difference −$0.000458 to −$0.000437 per utterance). Jev answered the same 4,241 utterances (77.1%) as in v1, since its decisions are reused.
+- **Against the v1 Sol agent (same utterances):**
+  - Luna alone is 2.64 points less accurate (b = 25, c = 170, p = 1.1 × 10⁻²⁷) and 94.6% cheaper.
+  - Jev → Luna is 1.11 points less accurate (b = 27, c = 88, p = 9.9 × 10⁻⁹) and 97.3% cheaper ($0.00046 vs $0.01685).
+  - Jev → Sol (v1) was 97.31% at $0.00415.
+- Collection: 5,500 agent runs in 38.4 min with 8 workers. Spend $5.03 in total (smoke $0.045), against a $20 cap.
+
+**How much of the gain is Luna's citation failures?** This analysis is exploratory: it was decided after the outcomes were seen, so it is not part of the frozen analysis. See [`clinc_luna_posthoc.py`](clinc_luna_posthoc.py) and [`clinc_luna_posthoc.json`](clinc_luna_posthoc.json).
+- **Failures:** 63 Luna agent runs failed. 59 cited no support example and 4 returned a non-canonical label; 55 of the 63 were out-of-scope utterances.
+- **Where Jev's gain came from:** of the 92 utterances Jev turned from wrong to right, 59 were Luna failures and 33 were wrong Luna answers. All 59 uncited labels recovered from the raw responses were correct.
+- **Lenient scoring:** counting those recovered labels as answers, Luna alone scores 95.82% (out-of-scope 86.6%) and Jev → Luna 96.35% (b = 37, c = 8, p = 1.5 × 10⁻⁵).
+- **Reading:** Jev still improves on the Luna agent even under lenient scoring, mostly on out-of-scope utterances. About two thirds of the strict gain, however, comes from Jev covering Luna's citation failures.
 
 **Smoke (50 validation utterances, $0.045):** Luna agent 94.0% (3 failures), with Jev 96.0%, Jev alone 98.0%. Mean cost $0.00090 per utterance for the Luna agent and $0.00055 with Jev; the v1 Sol agent cost $0.01669 per utterance on the same utterances. Smoke results are pipeline checks and are not reported as findings.
 
-**Run (≈$5 expected, $18 test cap; progress bar, ETA and projected spend shown live):**
+**Commands used (progress bar, ETA and projected spend shown live):**
 ```bash
 export CLINC_PROTOCOL=clinc_protocol_luna.json
 python3 clinc_probe.py freeze --waive-smoke-gate
@@ -19,9 +41,9 @@ python3 clinc_probe.py collect --split test --workers 8
 python3 clinc_probe.py analyze --split test      # writes clinc_evidence_luna_test.json
 python3 clinc_probe.py pack                      # writes clinc_runs_luna.tar.xz and clinc_archive_luna.json
 ```
-`python3 clinc_probe.py status` (with the same `CLINC_PROTOCOL`) shows progress from a second terminal. Without `CLINC_PROTOCOL`, every command uses the original Sol protocol, whose analysis still reproduces `clinc_evidence_test.json` byte-for-byte. The original protocol can no longer collect, because its frozen source hash predates this change; its run is complete. Offline checks: 15 tests in `test_clinc_probe.py` pass.
+`python3 clinc_probe.py status` (with the same `CLINC_PROTOCOL`) shows progress from a second terminal. Without `CLINC_PROTOCOL`, every command uses the original Sol protocol, whose analysis still reproduces `clinc_evidence_test.json` byte-for-byte. The original protocol can no longer collect, because its frozen source hash predates this change; its run is complete. Offline checks: 15 tests in `test_clinc_probe.py` pass. The exploratory analysis: `CLINC_PROTOCOL=clinc_protocol_luna.json python3 clinc_luna_posthoc.py`.
 
-**Claim:** `CLINC150 Luna-agent amendment | Kristjan with Claude | kristjan | 2026-12-03 | dependency: clinc150-jev-cascade-v1 results | artifact: clinc_protocol_luna.json, clinc_evidence_luna_test.json`. **Exact next action:** run the four commands above, then commit the evidence, frozen record and archive files.
+**Claim:** `CLINC150 Luna-agent amendment | Kristjan with Claude | kristjan | 2026-12-03 | dependency: clinc150-jev-cascade-v1 results | artifact: clinc_protocol_luna.json, clinc_evidence_luna_test.json`. **Exact next action:** run `CLINC_PROTOCOL=clinc_protocol_luna.json python3 clinc_probe.py pack`, then commit `clinc_evidence_luna_test.json`, `clinc_frozen_luna.json`, `clinc_luna_posthoc.{py,json}`, `clinc_runs_luna.tar.xz` and `clinc_archive_luna.json`. After that, add the Luna rows to the report table and figure.
 
 # Fixed retrieval on BANKING77 — completed December 1, 2026
 
