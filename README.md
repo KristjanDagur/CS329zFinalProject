@@ -1,3 +1,24 @@
+# SWE-bench Verified v3: Sol vs Luna, restricted writer and oracle — running, December 4, 2026
+
+**Active claim:** `SWE-bench Verified v3 | Ómar with Claude | omar | 2026-12-03 | dependency: verified-explore-v1/v2 method, Docker, swebench 5.0.2 | artifact: verified_probe_v3.py, verified_protocol_v3.json, verified_sample_v3.json, runs/verified-v3`.
+
+**What this measures.** On 100 SWE-bench Verified tasks (the v1 sampling rule at N=100; contains the frozen 50), for two model sets (GPT-6.1-Sol and GPT-6-Luna, each as both writer and native explorer): the normal writer with four file sources (native explorer, Jev top three of BM25's 12, BM25 top three, oracle gold files) and the restricted writer (may read/edit only the three files chosen before launch) with Jev, BM25 and oracle. One rollout per task and arm, 1,400 runs, paired by task. Primary question: restricted writer, Jev vs BM25 (exact McNemar). Analysis plan, budget ($70 hard cap over four lanes) and failure policy are in [`verified_protocol_v3.json`](verified_protocol_v3.json), committed before the evaluation run.
+
+**Runner.** [`verified_probe_v3.py`](verified_probe_v3.py) is a copy of `verified_probe.py` with model sets, an oracle condition, the restricted writer (ported from `coding_probe.py` v3), rollouts and parallel lanes; `verified_probe.py`, its protocols and the pilot evidence are unchanged. Offline checks: `test_verified_probe_v3.py` (11 tests) plus the existing `test_verified_probe.py` pass together.
+
+**Smoke (disjoint tasks, not findings).** [`verified_protocol_v3_smoke.json`](verified_protocol_v3_smoke.json) on three Verified tasks outside the sample (django-11239, pytest-6202, sympy-21612). Batch `v3smoke2` (35 runs, $0.70): every arm and mode ran; mean $0.005/run for Luna and $0.042 for Sol, about 65 s wall per run including grading. It exposed a bug: the `run_tests` wrapper imported the v1 runner, which refuses v3 protocols, so agents never executed tests; fixed and covered by a test, then rerun as `v3smoke3` in three parallel lanes. Runs on Apple Silicon work through Docker Desktop's Rosetta x86 emulation (`DOCKER_DEFAULT_PLATFORM=linux/amd64`); use Python 3.12 via `uv run --no-project --python 3.12`.
+
+**Commands.**
+```bash
+export VERIFIED_PROTOCOL=verified_protocol_v3.json DOCKER_DEFAULT_PLATFORM=linux/amd64
+uv run --no-project --python 3.12 python verified_probe_v3.py prepare
+for i in 0 1 2 3; do uv run --no-project --python 3.12 python verified_probe_v3.py check --lane $i & done; wait
+uv run --no-project --python 3.12 python verified_probe_v3.py snapshot
+for i in 0 1 2 3; do caffeinate -i uv run --no-project --python 3.12 python verified_probe_v3.py batch --lane $i --delete-workspace --remove-images & done
+uv run --no-project --python 3.12 python verified_probe_v3.py summarize
+```
+**Exact next action:** monitor the four lanes, rerun recorded infrastructure failures once under new run IDs, then write the frozen analysis.
+
 # Fixed retrieval on BANKING77 — completed December 1, 2026
 
 **Status:** Rami with Codex completed the evidence-matched follow-up on `rami` ([draft PR #3](https://github.com/KristjanDagur/CS329zFinalProject/pull/3)). On 1,540 frozen utterances (20 per intent), eight shared BM25 examples increased Jev accuracy from **84.16% to 91.30%** and one-call Sol from **88.25% to 94.16%**. The native retrieval agent scored **93.38%**, including twelve startup timeouts before any model calls. One-call Sol with retrieval and the agent both scored **94.11%** on the remaining 1,528 paired examples (intent-cluster 95% interval for the difference −0.59 to +0.59 percentage points). One-call Sol with retrieval cost **$0.001439 per query**, 86.72% less than the agent's $0.010833 (paired bootstrap 95% CI 86.57% to 86.84%). Jev with the same examples cost $0.000175 per query and scored 2.86 points below Sol. The support-trained local TF-IDF linear SVM scored 90.00%.

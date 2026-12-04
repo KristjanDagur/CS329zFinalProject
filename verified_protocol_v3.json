@@ -1,0 +1,135 @@
+{
+  "protocol": "verified-explore-v3",
+  "date": "2026-12-04",
+  "status": "Frozen 2026-12-04 before any v3 evaluation run. Owner: Omar (branch omar). Pipeline, cost and timing were checked only on the disjoint smoke tasks (verified_protocol_v3_smoke.json).",
+  "derived_from": "verified-explore-v2 (method and limits unchanged except as listed in changes_from_v2)",
+  "dataset": "SWE-bench/SWE-bench_Verified",
+  "dataset_revision": "78f471bf655a3137b2e8a75af1501690ec009ec3",
+  "split": "test",
+  "harness": "OpenCode",
+  "harness_version": "1.19.5",
+  "jev_model": "typesafe/jev-1.14",
+  "candidate_files": 12,
+  "selected_files": 3,
+  "snippet_chars_per_file": 1800,
+  "main_steps": 16,
+  "explore_steps": 6,
+  "max_requests": 32,
+  "max_output_tokens": 4096,
+  "max_input_bytes": 196608,
+  "timeout_s": 480,
+  "task_budget_usd": 2,
+  "source_roots": {
+    "astropy/astropy": [
+      "astropy"
+    ],
+    "django/django": [
+      "django"
+    ],
+    "matplotlib/matplotlib": [
+      "lib/matplotlib",
+      "lib/mpl_toolkits"
+    ],
+    "mwaskom/seaborn": [
+      "seaborn"
+    ],
+    "pallets/flask": [
+      "src/flask"
+    ],
+    "psf/requests": [
+      "requests"
+    ],
+    "pydata/xarray": [
+      "xarray"
+    ],
+    "pylint-dev/pylint": [
+      "pylint"
+    ],
+    "pytest-dev/pytest": [
+      "src"
+    ],
+    "scikit-learn/scikit-learn": [
+      "sklearn"
+    ],
+    "sphinx-doc/sphinx": [
+      "sphinx"
+    ],
+    "sympy/sympy": [
+      "sympy"
+    ]
+  },
+  "agent_testing": {
+    "decision": "Option (b), chosen 2026-11-06: the agent may run existing repository tests inside the task's official SWE-bench image via a run_tests wrapper.",
+    "mechanism": "One container per run from the task image, network disabled, upstream git history replaced by a fresh single-commit repository. Before each run_tests call the workspace diff is applied to a clean /testbed, then the repository's standard test runner runs with the agent's targets passed as quoted arguments. The agent never sees the benchmark's test targets, test_patch or gold patch.",
+    "runner_prefixes": {
+      "django/django": "./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1",
+      "sympy/sympy": "PYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' bin/test -C --verbose",
+      "sphinx-doc/sphinx": "tox --current-env -epy39 -v --",
+      "default": "pytest -rA"
+    },
+    "call_timeout_s": 240,
+    "output_tail_chars": 12000
+  },
+  "evaluation": "Official swebench 5.0.2 harness on a local JSON copy of the pinned rows, one prediction per run, prebuilt images pulled from Docker Hub. Images are deleted after each task's conditions finish (replacement for the removed --cache_level option).",
+  "evaluator_version": "swebench==5.0.2",
+  "model_sets": {
+    "sol": {
+      "writer_model": "openai/gpt-6.1-sol",
+      "explorer_baseline_model": "openai/gpt-6.1-sol"
+    },
+    "luna": {
+      "writer_model": "openai/gpt-6-luna",
+      "explorer_baseline_model": "openai/gpt-6-luna"
+    }
+  },
+  "conditions": [
+    "native",
+    "jev",
+    "search",
+    "oracle"
+  ],
+  "writer_modes": [
+    "normal",
+    "restricted"
+  ],
+  "intervention": "Replace only the native explore subagent model response with Jev ranking deterministic file candidates. Writer, tools, issue, and budget stay fixed.",
+  "confidence_policy": "Select three highest finite Noul relevance scores. This is a ranking experiment; no calibrated acceptance claim. On decision API or validation error, use the native explorer and charge both costs. In restricted mode a decision error falls back to the search order (flagged), since no generative explorer exists there.",
+  "oracle_policy": "Oracle condition: every implementation file (under the source roots, not tests) modified by the gold patch and present at the base commit, with the retrieval snippet window. Upper bound on file selection; only file paths are taken from the gold patch.",
+  "restricted_policy": "Restricted mode (ported from internal-explore-v3-restricted): files are chosen from the issue text before launch; the writer may read and edit only those files, glob and grep are denied, run_tests stays allowed. The native condition is not run in restricted mode.",
+  "sample_file": "verified_sample_v3.json",
+  "sample": "eval100",
+  "rollouts": 1,
+  "run_prefix": "v3",
+  "lanes": 4,
+  "cache_dir": ".runtime/verified-v3",
+  "runs_dir": "runs/verified-v3",
+  "experiment_budget_usd": 70,
+  "budget_note": "Hard cap $70 across four lanes ($17.50 per lane ledger; a lane stops when its charged spend plus the $2 per-run reservation would exceed its share). Projected spend from the smoke batch: Sol about $30-45, Luna about $4-6.",
+  "task_order": "Tasks are assigned to lanes round-robin in sorted instance-ID order; within a task, the 14 (model set, writer mode, condition) runs follow a seeded per-task random order (seed 'cs329z-v3-order-' + instance_id).",
+  "invalid_tasks": "Tasks failing the environment checks (image provenance, hidden assets, runner prefix, gold resolves) are dropped and listed, not replaced.",
+  "failure_policy": "Every run counts. Timeouts, agent errors, harness errors, empty patches and forbidden changes are failures. Runs that never complete because of infrastructure faults are recorded and rerun once under a new run ID; persistent faults are reported.",
+  "analysis": {
+    "unit": "Task (one rollout per task, model set, writer mode and condition); comparisons are paired by task.",
+    "primary": [
+      "Restricted writer, per model set: resolved rate of jev vs search, exact two-sided McNemar test (alpha 0.05)."
+    ],
+    "secondary": [
+      "Normal writer, per model set: jev vs native on resolved rate (exact McNemar) and on mean cost and agent time (paired t-test and 95% paired bootstrap, 2,000 resamples, seed 'cs329z-v3').",
+      "Normal and restricted writer: oracle vs jev and oracle vs search (exact McNemar); search vs native.",
+      "Sol vs Luna for each mode and condition: resolved rate (exact McNemar) and cost.",
+      "Per-repository breakdown (descriptive), gold file among the selected files (hit rate), fallbacks, timeouts, run_tests calls."
+    ],
+    "rule": "Protocol, sample and analysis plan are committed before the evaluation run; nothing is changed after outcomes are seen. No equivalence claim from non-significant differences."
+  },
+  "changes_from_v2": [
+    "Model sets: writer and native explorer use one model per set (sol = GPT-6.1-Sol as in v1/v2, luna = GPT-6-Luna).",
+    "Oracle condition added.",
+    "Restricted writer mode added.",
+    "Rollout index recorded in run IDs.",
+    "Separate runner file verified_probe_v3.py, cache and run directories; verified_probe.py unchanged.",
+    "Smoke task list disjoint from the evaluation sample.",
+    "Task list: 100 tasks drawn by the v1 rule at N=100 (contains the frozen 50).",
+    "Parallel lanes (4) with per-lane locks and ledgers.",
+    "run_tests wrapper pinned to verified_probe_v3 and this protocol (the smoke batch v3smoke2 exposed the v1 import)."
+  ]
+}
