@@ -1,6 +1,12 @@
 """Offline checks for the CLINC150 Jev-in-the-loop study; no network or model calls."""
+import json
 import math
+import os
+from pathlib import Path
+import subprocess
+import sys
 import unittest
+from unittest import mock
 
 import clinc_probe as cp
 
@@ -105,6 +111,84 @@ class ClincChecks(unittest.TestCase):
             cp.validate_agent('{"intent": "oos", "support_ids": ["invented"]}', {'oos': {}}, tools)
         with self.assertRaises(ValueError):
             cp.validate_agent('{"intent": "oos", "support_ids": ["train-00001"]}', {'oos': {}}, [])
+
+
+
+class LunaAmendmentChecks(unittest.TestCase):
+    """The Luna amendment changes only the agent model and reuses v1's Jev decisions."""
+    root = Path(cp.__file__).resolve().parent
+
+    def protocols(self):
+        return (json.loads((self.root / 'clinc_protocol.json').read_text()),
+                json.loads((self.root / 'clinc_protocol_luna.json').read_text()))
+
+    def test_only_the_agent_model_and_bookkeeping_change(self):
+        v1, luna = self.protocols()
+        self.assertEqual(v1['strong_model'], 'openai/gpt-6.1-sol')
+        self.assertEqual(luna['strong_model'], 'openai/gpt-6-luna')
+        for key in cp.JEV_FIELDS + ('threshold', 'agent_prompt', 'opencode_version', 'max_output_tokens',
+                                    'max_model_requests_per_agent', 'max_retrieval_calls', 'retrieval_limit',
+                                    'timeout_s', 'max_input_bytes', 'task_budget_usd', 'failure_policy'):
+            self.assertEqual(v1.get(key), luna.get(key), key)
+        self.assertNotEqual(luna['runs_dir'], v1.get('runs_dir', 'runs/clinc150'))
+        self.assertEqual(luna['reuse_jev']['from_protocol'], 'clinc_protocol.json')
+
+    def test_environment_selects_protocol_runs_dir_and_sources(self):
+        code = 'import clinc_probe as cp; print(cp.P["name"], cp.RUNS.name, repr(cp.SUFFIX), cp.SOURCES[-1])'
+        env = dict(os.environ, CLINC_PROTOCOL='clinc_protocol_luna.json')
+        out = subprocess.run([sys.executable, '-c', code], cwd=self.root, env=env, capture_output=True, text=True, check=True)
+        self.assertEqual(out.stdout.split(), ['clinc150-jev-cascade-luna-v1', 'clinc150-luna', "'_luna'", 'clinc_protocol_luna.json'])
+        env['CLINC_PROTOCOL'] = '../elsewhere.json'
+        bad = subprocess.run([sys.executable, '-c', code], cwd=self.root, env=env, capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+
+    def test_jev_reuse_refuses_a_different_jev_request(self):
+        v1, luna = self.protocols()
+        changed = dict(v1, decision_instructions='something else')
+        with mock.patch.object(cp, 'P', luna), mock.patch.object(cp, 'foreign_results', return_value=(changed, {})):
+            with self.assertRaisesRegex(RuntimeError, 'decision_instructions'):
+                cp.results('smoke', 'jev')
+        with mock.patch.object(cp, 'P', luna), mock.patch.object(cp, 'foreign_results', return_value=(v1, {'r0': {}})):
+            self.assertEqual(cp.results('smoke', 'jev'), {'r0': {}})
+
+    def test_collect_never_buys_reused_jev_decisions(self):
+        _, luna = self.protocols()
+        with mock.patch.object(cp, 'P', luna):
+            with self.assertRaisesRegex(RuntimeError, 'reuses Jev'):
+                cp.Collector.collect(None, 'smoke', ['jev', 'agent'], 0, 1)
+
+    def test_paired_comparison_with_reference_agent(self):
+        _, luna = self.protocols()
+        rows = [dict(id=f'r{i}', label=l) for i, l in enumerate(['a', 'b', 'c', 'd'])]
+        jev = {r['id']: dict(status='complete', prediction=r['label'], score=0.5, cost_usd=0.0) for r in rows}
+        mine = {f'r{i}': dict(status='complete', prediction=p, cost_usd=0.001, elapsed_s=1)
+                for i, p in enumerate(['a', 'b', 'x', 'd'])}           # wrong on r2
+        ref = {f'r{i}': dict(status='complete', prediction=p, cost_usd=0.01, elapsed_s=3)
+               for i, p in enumerate(['a', 'y', 'c', 'z'])}           # wrong on r1, r3
+        outcomes = cp.combine(rows, jev, mine, luna['threshold'])
+        with mock.patch.object(cp, 'P', luna), mock.patch.object(cp, 'foreign_results', return_value=({}, ref)), \
+                mock.patch.object(cp, 'signature_for', return_value='0' * 64):
+            out = cp.compare_with_reference(rows, outcomes, 'smoke')
+        self.assertEqual(out['reference']['accuracy'], 0.5)
+        agent = out['agent']
+        self.assertEqual((agent['policy_right_reference_wrong'], agent['policy_wrong_reference_right']), (2, 1))
+        self.assertAlmostEqual(agent['accuracy_difference'], 0.25)
+        self.assertAlmostEqual(agent['p_value'], 1.0)
+        self.assertAlmostEqual(agent['relative_cost_change'], -0.9)
+
+    def test_smoke_gate_refuses_unless_explicitly_waived(self):
+        smoke = [dict(id=f's{i}') for i in range(50)]
+        rs = {r['id']: dict(status='failed' if i < 3 else 'complete') for i, r in enumerate(smoke)}
+
+        class PastTheGate(Exception):
+            pass
+        with mock.patch.object(cp, 'read', return_value=smoke), mock.patch.object(cp, 'results', return_value=rs), \
+                mock.patch.object(cp, 'protocol_signature', side_effect=PastTheGate):
+            with self.assertRaisesRegex(RuntimeError, 'More than 5%'):
+                cp.freeze()
+            with self.assertRaises(PastTheGate):
+                cp.freeze(waive_smoke_gate=True)
+        self.assertIn('no claim', cp.SMOKE_GATE_WAIVER)
 
 
 if __name__ == '__main__':

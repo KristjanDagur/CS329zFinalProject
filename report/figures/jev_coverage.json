@@ -1,0 +1,26 @@
+[
+ {
+  "series": "clinc150",
+  "n": 5500,
+  "jev_answered": 4241,
+  "sent_to_agent": 1259,
+  "jev_accuracy": 0.9910398490921952,
+  "agent_accuracy_on_sent": 0.9126290706910246
+ },
+ {
+  "series": "clinc150_luna",
+  "n": 5500,
+  "jev_answered": 4241,
+  "sent_to_agent": 1259,
+  "jev_accuracy": 0.9910398490921952,
+  "agent_accuracy_on_sent": 0.8673550436854647
+ },
+ {
+  "series": "banking77",
+  "n": 3080,
+  "jev_answered": 1872,
+  "sent_to_agent": 1208,
+  "jev_accuracy": 0.9668803418803419,
+  "agent_accuracy_on_sent": 0.9064569536423841
+ }
+]
