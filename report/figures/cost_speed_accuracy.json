@@ -45,6 +45,24 @@
   "n": 3080
  },
  {
+  "series": "banking77_luna",
+  "dataset": "banking77",
+  "method": "current",
+  "accuracy": 0.9311688311688312,
+  "cost": 0.0006719347321428572,
+  "time": 2.268530792091042,
+  "n": 3080
+ },
+ {
+  "series": "banking77_luna",
+  "dataset": "banking77",
+  "method": "with_jev",
+  "accuracy": 0.9288961038961039,
+  "cost": 0.0004245345698051948,
+  "time": 0.4570803337264806,
+  "n": 3080
+ },
+ {
   "series": "clinc150",
   "dataset": "clinc150",
   "method": "current",

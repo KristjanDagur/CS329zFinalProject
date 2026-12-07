@@ -1,0 +1,25 @@
+{
+  "name": "banking77-intent-luna-v1",
+  "date": "2026-12-06",
+  "base_revision": "e4e3f8d84bcdda30365100cdd251594b75d2c4e1",
+  "matched_amendment": "clinc_protocol_luna.json",
+  "reference": "intent_frozen.json",
+  "agent_model": "openai/gpt-6-luna",
+  "canonical_slug": "openai/gpt-6-luna-20260922",
+  "provider": "OpenAI",
+  "threshold": 0.96,
+  "sample_count": 3080,
+  "development_count": 50,
+  "workers": 12,
+  "total_budget_usd": 20,
+  "phase_budget_usd": {"development": 2, "test": 18},
+  "note": "Change only the agent model from the original BANKING77 comparison. Keep the original support corpus, catalog, prompts, tools, citation validation, output/time limits, and all frozen test IDs. Reuse the unchanged Jev and Sol traces. Keep the 0.96 candidate's uncertified status.",
+  "analysis": {
+    "primary": ["jev_to_luna", "luna"],
+    "secondary": [["luna", "sol"], ["jev_to_luna", "sol"], ["jev_to_luna", "jev_to_sol"]],
+    "bootstrap_replicates": 2000,
+    "seed": 32977,
+    "methods": "Exact paired McNemar, paired cost t-test, paired within-intent bootstrap and whole-intent sensitivity. Parallel observed per-query times and summed replay times are descriptive. Include failed or invalid runs as wrong, charge reservations, and report the number of corrected validation failures separately.",
+    "validation": "Upfront smoke checks use the first 50 rows of the archived development order. Test collection requires the full frozen set. Startup uses two empty titled sessions before timing. The test benchmark was used in the prior BANKING77 studies."
+  }
+}
