@@ -4,6 +4,7 @@ Points (one per dataset x method):
   SWE-bench Verified pilot  verified_evidence.json (10 tasks; accuracy = tasks resolved;
                             current setup and with Jev only - search-only was dropped)
   BANKING77 (Rami)          intent_evidence.json at origin/rami 0ed4ff6, read with `git show`
+  BANKING77, Luna agent     intent_luna_evidence.json (same Jev decisions as the Sol run)
   CLINC150                  clinc_evidence_test.json + runs/clinc150 (for median times)
   CLINC150, Luna agent      clinc_evidence_luna_test.json + runs/clinc150-luna (same Jev decisions;
                             Jev alone is the same point as in the Sol run, so it is drawn once)
@@ -48,7 +49,8 @@ DATASETS = {'clinc150': ('CLINC150', 'CLINC150 intents (5,500 test cases)', '#f4
 # series -> dataset, agent model, direct label
 SERIES = {'clinc150': ('clinc150', 'sol', 'CLINC150\nSol agent'),
           'clinc150_luna': ('clinc150', 'luna', 'CLINC150\nLuna agent'),
-          'banking77': ('banking77', 'sol', 'BANKING77'),
+          'banking77': ('banking77', 'sol', 'BANKING77\nSol agent'),
+          'banking77_luna': ('banking77', 'luna', 'BANKING77\nLuna agent'),
           'verified': ('verified', 'sol', 'SWE-bench Verified')}
 AGENTS = {'sol': 'GPT-6.1 Sol agent (filled)', 'luna': 'GPT-6 Luna agent (hollow)'}
 METHODS = {'current': ('Agent alone (no Jev)', 'o'),
@@ -60,6 +62,16 @@ TEXT, TEXT2, GRID, SURFACE = '#191919', '#666666', '#e6e6e6', '#ffffff'
 def rami(name):
     return json.loads(subprocess.run(['git', 'show', f'{RAMI_COMMIT}:{name}'], cwd=ROOT,
                                      capture_output=True, check=True).stdout)
+
+
+def banking_luna():
+    path = ROOT / 'intent_luna_evidence.json'
+    if not path.exists():
+        return None
+    result = json.loads(path.read_text())
+    if result['n'] != 3080 or result['threshold'] != 0.96:
+        raise ValueError('BANKING77 Luna figure requires the full paired 0.96 experiment')
+    return result
 
 
 def collect():
@@ -74,6 +86,13 @@ def collect():
     for cond, method in (('agent', 'current'), ('candidate_uncertified', 'with_jev'), ('jev', 'jev_alone')):
         points.append(dict(series='banking77', dataset='banking77', method=method, accuracy=b[cond]['accuracy'], cost=b[cond]['mean_usd'],
                            time=b[cond]['replay_or_load_elapsed_p50_s'], n=b[cond]['n']))
+    banking = banking_luna()
+    if banking is not None:
+        for policy, method in (('luna', 'current'), ('jev_to_luna', 'with_jev')):
+            p = banking['metrics'][policy]
+            points.append(dict(series='banking77_luna', dataset='banking77', method=method,
+                               accuracy=p['accuracy'], cost=p['mean_usd'],
+                               time=p['replay_or_load_elapsed_p50_s'], n=p['n']))
     import clinc_probe as cp  # local module; medians need the raw per-case results
     if not (cp.RUNS).exists():
         raise SystemExit('runs/clinc150 missing: unpack clinc_runs.tar.xz in the repository root first')
@@ -131,6 +150,12 @@ def coverage():
     bars.append(dict(series='banking77', n=loop['n'], jev_answered=acc['n'], sent_to_agent=sent,
                      jev_accuracy=1 - acc['errors'] / acc['n'],
                      agent_accuracy_on_sent=(loop['correct'] - (acc['n'] - acc['errors'])) / sent))
+    banking = banking_luna()
+    if banking is not None:
+        new_bar = banking['coverage']
+        if new_bar['jev_answered'] != acc['n'] or new_bar['sent_to_agent'] != sent:
+            raise ValueError('Changing the fallback must preserve BANKING77 Jev coverage')
+        bars.append(new_bar)
     return bars
 
 
@@ -194,7 +219,7 @@ def plot_scores(hist):
 
 def plot_coverage(bars):
     agent_grey = '#dcdcdc'
-    fig, ax = plt.subplots(figsize=(5.5, 2.0))
+    fig, ax = plt.subplots(figsize=(5.5, 2.0 + 0.35 * (len(bars) - 3)))
     agent_name = {'sol': 'GPT-6.1 Sol agent', 'luna': 'GPT-6 Luna agent'}
     for y, b in enumerate(reversed(bars)):
         ds, model, _ = SERIES[b['series']]
@@ -243,12 +268,14 @@ def point(points, series, method):
 # (with Jev) or 'mid' (arrow midpoint). name: (anchor, dx, dy, ha); saving: (anchor, dx, dy).
 LAYOUT = {
     'cost': {'clinc150': dict(name=('base', 7, 0, 'left'), saving=('mid', 0, 7)),
-             'clinc150_luna': dict(name=('moved', -7, 0, 'right'), saving=('base', -4, -10)),
+             'clinc150_luna': dict(name=('moved', -7, 0, 'right'), saving=('base', 16, 9)),
              'banking77': dict(name=('base', 7, 0, 'left'), saving=('base', 7, -10)),
+             'banking77_luna': dict(name=('base', 7, -5, 'left'), saving=('mid', -8, -13)),
              'verified': dict(name=('mid', 0, -9, 'center'), saving=('mid', 0, 7))},
     'time': {'clinc150': dict(name=('base', 7, 0, 'left'), saving=('mid', 0, 7)),
              'clinc150_luna': dict(name=('base', 7, -11, 'left'), saving=('mid', 0, 7)),
              'banking77': dict(name=('base', 7, 0, 'left'), saving=('mid', -9, -10)),
+             'banking77_luna': dict(name=('base', 7, -13, 'left'), saving=('mid', -8, -10)),
              'verified': dict(name=('mid', 0, -9, 'center'), saving=('mid', 0, 7))}}
 # 'Jev alone' label offsets in panel (a), per dataset.
 JEV_ALONE_LABEL = {'clinc150': (-6, 0, 'right'), 'banking77': (6, 0, 'left')}
@@ -280,13 +307,19 @@ def plot(points):
         for series, (ds, _, label) in SERIES.items():
             color = DATASETS[ds][2]
             base, moved = point(points, series, 'current'), point(points, series, 'with_jev')
+            if base is None and moved is None:
+                continue
+            if base is None or moved is None:
+                raise ValueError(f'Missing comparison point for {series}')
             x0, y0, x1, y1 = base[key], 100 * base['accuracy'], moved[key], 100 * moved['accuracy']
             ax.annotate('', xy=(x1, y1), xytext=(x0, y0), zorder=2,
                         arrowprops=dict(arrowstyle='-|>', color=color, lw=1.5, shrinkA=3.5, shrinkB=4, mutation_scale=10))
             if key == 'cost':
-                saving = f'−{100 * (1 - x1 / x0):.0f}% cost'
+                saving = f'{100 * (x1 / x0 - 1):+.0f}% cost'.replace('-', '−')
             else:
-                saving = f'{x0 / x1:.0f}× faster' if x0 / x1 >= 3 else f'{x0 / x1:.1f}× faster'
+                ratio = max(x0, x1) / min(x0, x1)
+                multiplier = f'{ratio:.0f}' if ratio >= 3 else f'{ratio:.1f}'
+                saving = f"{multiplier}× {'faster' if x1 <= x0 else 'slower'}"
             mid = (x0 * x1) ** 0.5
             place = LAYOUT[key][series]
             anchors = {'base': (x0, y0), 'moved': (x1, y1), 'mid': (mid, (y0 + y1) / 2)}

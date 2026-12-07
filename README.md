@@ -1,6 +1,31 @@
 # BANKING77 with GPT-6 Luna — December 6, 2026
 
-**Active claim:** Rami with Codex, `rami`. Replicate Kristjan’s CLINC150 Luna-agent amendment over all 3,080 original BANKING77 test cases, with the original Jev decisions, 0.96 threshold, and Sol-agent comparator. Dependency: the frozen BANKING77 run and `main` at `e4e3f8d`. Expected artifacts: Luna protocol and freeze, paired results and traces, and updated shared figures. The 50-query development check passed with zero validation failures. Protocol and input hashes were frozen in local commit `e2bc4d7` before test collection. Test collection is in progress with 12 workers. Next: analyze the full paired test panel after all 3,080 outcomes are recorded. OpenRouter cap $20 using Rami’s course key. Tinker spend $0.
+**Status.** Complete on `rami` (Rami with Codex). This replication follows Kristjan’s [CLINC150 Luna amendment](clinc_protocol_luna.json) and includes all 3,080 official BANKING77 test cases. It uses the original OpenCode agent, retrieval tools, prompts, citation rules, and 0.96 Jev cutoff. We ran the same agent with GPT-6 Luna and reused the frozen Jev and Sol records. The cascade is a paired replay of what happens when Jev answers at or above 0.96 and Luna answers the remaining cases. The 0.96 cutoff remains uncertified.
+
+- **Luna alone** got 2,868/3,080 correct (93.12%) at $0.000672 per query. **Jev → Luna** got 2,861/3,080 correct (92.89%) at $0.000425 per query. Adding Jev cut mean cost by **36.8%** (paired cost test $p < 10^{-300}$, within-intent 95% bootstrap interval 35.3% to 38.2%). The accuracy difference was **−0.23 percentage points** (11 gains, 18 losses, exact McNemar $p = 0.265$, within-intent 95% interval −0.55 to +0.13 points). The whole-intent bootstrap gave a 31.2% to 42.8% cost reduction and a −0.71 to +0.23 point accuracy difference.
+- Median recorded time per query went from **2.27 s to 0.46 s**. This uses concurrent collection timings and adds Jev time to agent time on escalated cases. Jev answered 1,872 queries (60.8%) at 96.7% accuracy. Luna answered the remaining 1,208 at 87.0%. Six Luna outputs failed validation and count as incorrect. Jev recovered five of those cases and six other Luna errors.
+- **Sol references, same test cases.** Sol alone reached 95.00% at $0.010956 per query. Jev → Sol reached 94.32% at $0.004537. Jev → Luna cost 96.1% less than Sol alone with 2.11 points lower accuracy ($p = 1.24 \times 10^{-11}$). Luna alone cost 93.9% less than Sol alone with 1.88 points lower accuracy ($p = 4.39 \times 10^{-10}$). Jev → Luna cost 90.6% less than Jev → Sol with 1.43 points lower accuracy ($p = 1.65 \times 10^{-7}$). All accuracy tests here are paired.
+- **Across datasets.** Jev with Luna lowered cost on both BANKING77 and CLINC150. The BANKING77 accuracy change is small and uncertain, while Kristjan measured a +1.53 point gain on CLINC150. [Cost, speed, and accuracy](report/figures/cost_speed_accuracy.pdf) and [routing coverage](report/figures/jev_coverage.pdf) include both datasets and agent models. [Paired evidence](intent_luna_evidence.json) includes all comparisons.
+
+### December 6 handoff
+
+- Synced `main` at `e4e3f8d` into `rami` through [PR #4](https://github.com/KristjanDagur/CS329zFinalProject/pull/4). The 50-query development run passed with zero validation failures. Local commit `e2bc4d7` records the freeze before test collection. The protocol and freeze are on `rami` in `108c451`. Run ID `c6a91aad9d1690b3c`, with test and development traces in [`intent_runs_luna.tar.xz`](intent_runs_luna.tar.xz) and their checksum in [`intent_luna_archive.json`](intent_luna_archive.json).
+- The test took 10.8 minutes with 12 workers after the native sessions warmed up. OpenRouter billed **$2.10250** including the $0.03294 smoke check, with zero unresolved charges against the $20 cap. The course key showed $74.47 remaining after collection. Tinker spend was $0.
+- The 64 repository unit tests and offline fixture checks passed. A fresh copy reproduced the evidence JSON byte for byte from both BANKING77 archives. All existing plot values matched `main`, the new PNGs were visually checked, and the report source compiled with Tectonic. To reproduce from a full clone, use Python 3.12+ and the saved archives. Dataset preparation downloads the pinned public data. Analysis and plotting require no model calls.
+
+```bash
+python3 -m pip install -r requirements-intent-stats.txt matplotlib==3.11.2
+python3 intent_probe.py prepare
+tar -xJf intent_runs.tar.xz
+tar -xJf intent_runs_luna.tar.xz
+python3 intent_luna_analysis.py analyze
+python3 clinc_probe.py prepare
+tar -xJf clinc_runs.tar.xz
+tar -xJf clinc_runs_luna.tar.xz
+python3 build_figures.py
+```
+
+**Next action.** Review the two Luna comparisons, then add the paired rows to the final report table and rebuild the draft PDF. The saved runs are sufficient to reproduce both plots.
 
 # CLINC150 with a GPT-6 Luna agent — test run completed December 4, 2026
 
