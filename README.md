@@ -1,3 +1,7 @@
+# BANKING77 with GPT-6 Luna — December 6, 2026
+
+**Active claim:** Rami with Codex, `rami`. Replicate Kristjan’s CLINC150 Luna-agent amendment over all 3,080 original BANKING77 test cases, with the original Jev decisions, 0.96 threshold, and Sol-agent comparator. Dependency: the frozen BANKING77 run and `main` at `e4e3f8d`. Expected artifacts: Luna protocol and freeze, paired results and traces, and updated shared figures. The 50-query development check passed with zero validation failures. Protocol and input hashes were frozen in local commit `e2bc4d7` before test collection. Test collection is in progress with 12 workers. Next: analyze the full paired test panel after all 3,080 outcomes are recorded. OpenRouter cap $20 using Rami’s course key. Tinker spend $0.
+
 # CLINC150 with a GPT-6 Luna agent — test run completed December 4, 2026
 
 **Replication guide for the group:** [docs/REPLICATE_CLINC150.md](docs/REPLICATE_CLINC150.md) gives the formulas, the fixed ingredients, a free offline recomputation from the committed archive (checked on 2026-12-03), and the paid live rerun.
