@@ -1,0 +1,32 @@
+{
+  "name": "verified-v3-smoke",
+  "date": "2026-12-03",
+  "dataset": "SWE-bench/SWE-bench_Verified",
+  "dataset_revision": "78f471bf655a3137b2e8a75af1501690ec009ec3",
+  "split": "test",
+  "method": "Pipeline smoke only, kept disjoint from the frozen 50-task evaluation sample (verified_sample.json): for each of django/django, pytest-dev/pytest and sympy/sympy, the non-sample Verified task with the smallest sha256('cs329z-v3-smoke-' + instance_id). Outcomes here are pipeline checks and cost/time estimates, never findings.",
+  "tasks": [
+    {
+      "instance_id": "django__django-11239",
+      "repo": "django/django",
+      "base_commit": "d87bd29c4f8dfcdf3f4a4eb8340e6770a2416fe3"
+    },
+    {
+      "instance_id": "pytest-dev__pytest-6202",
+      "repo": "pytest-dev/pytest",
+      "base_commit": "3a668ea6ff24b0c8f00498c3144c63bac561d925"
+    },
+    {
+      "instance_id": "sympy__sympy-21612",
+      "repo": "sympy/sympy",
+      "base_commit": "b4777fdcef467b7132c055f8ac2c9a5059e6a145"
+    }
+  ],
+  "smoke": {
+    "instance_ids": [
+      "django__django-11239",
+      "pytest-dev__pytest-6202",
+      "sympy__sympy-21612"
+    ]
+  }
+}

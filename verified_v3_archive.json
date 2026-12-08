@@ -1,0 +1,1 @@
+{"bytes":17804212,"file":"verified_runs_v3.tar.xz","files":6738,"sha256":"46fb1be308ce6cb4c2560108cf294e9035eccda21cc4caf6157f8e3552202747","contents":"runs/verified-v3: result.json, patch.diff, localization-*.json, events.jsonl and agent_prompt.json for all 1,386 runs, plus spend ledgers; model request/response bodies and Docker grading logs are not included"}
