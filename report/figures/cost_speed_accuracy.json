@@ -3,19 +3,37 @@
   "series": "verified",
   "dataset": "verified",
   "method": "current",
-  "accuracy": 0.9,
-  "cost": 0.10643552,
-  "time": 43.05488875899994,
-  "n": 10
+  "accuracy": 0.8383838383838383,
+  "cost": 0.09913141313131313,
+  "time": 58.36117429099977,
+  "n": 99
  },
  {
   "series": "verified",
   "dataset": "verified",
   "method": "with_jev",
-  "accuracy": 0.9,
-  "cost": 0.05572628080000001,
-  "time": 22.28376542400008,
-  "n": 10
+  "accuracy": 0.8484848484848485,
+  "cost": 0.05718936101010101,
+  "time": 30.65466524999647,
+  "n": 99
+ },
+ {
+  "series": "verified_luna",
+  "dataset": "verified",
+  "method": "current",
+  "accuracy": 0.6868686868686869,
+  "cost": 0.008835954797979799,
+  "time": 49.35390812499827,
+  "n": 99
+ },
+ {
+  "series": "verified_luna",
+  "dataset": "verified",
+  "method": "with_jev",
+  "accuracy": 0.6565656565656566,
+  "cost": 0.0056671847474747475,
+  "time": 39.11184674999822,
+  "n": 99
  },
  {
   "series": "banking77",
