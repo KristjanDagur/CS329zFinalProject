@@ -1,6 +1,6 @@
 ---
 title: "Is an Expensive Agent Always the Way to Go?"
-author: "Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad"
+author: "Kristján Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad"
 date: "CS329Z Final Project, December 2026"
 custom_css: talk.css
 fonts:
@@ -15,9 +15,9 @@ footer:
 
 Cheap typed decisions in the loop of strong agents
 
-Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad
+Kristján Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad
 
-<!-- notes: Hi everyone, I'm Kristjan, and with me are Ómar and Rami. Today we want to ask you a simple question: do you really need an expensive agent for every decision? -->
+<!-- notes: Hi everyone, I'm Kristján, and with me are Ómar and Rami. Today we want to ask you a simple question: do you really need an expensive agent for every decision? -->
 
 ---
 
@@ -77,7 +77,7 @@ Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad
 
 <p class="note">Out of 100 tasks. Jev vs native: p = 1.00 (Sol), p = 0.58 (Luna).</p>
 
-<!-- notes: Thanks, Kristjan. So with Sol, Jev solved 85 tasks against 84, and it cost 42% less. With Luna it was 66 against 69, which isn't significant, and 36% cheaper. But here's the surprise: plain BM25 did just as well. The writer can still search the repo itself, so the saving comes from dropping the explorer, not from Jev being clever. -->
+<!-- notes: Thanks, Kristján. So with Sol, Jev solved 85 tasks against 84, and it cost 42% less. With Luna it was 66 against 69, which isn't significant, and 36% cheaper. But here's the surprise: plain BM25 did just as well. The writer can still search the repo itself, so the saving comes from dropping the explorer, not from Jev being clever. -->
 
 ---
 

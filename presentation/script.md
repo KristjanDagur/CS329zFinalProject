@@ -1,9 +1,9 @@
 # Final presentation script (5 minutes, then the 2-minute demo)
 
-Written to be said out loud to the room. Both decks have the same 13 slides in this order. Suggested split: Kristjan 1 to 5, Ómar 6 to 8, Rami 9 to 13.
+Written to be said out loud to the room. Both decks have the same 13 slides in this order. Suggested split: Kristján 1 to 5, Ómar 6 to 8, Rami 9 to 13.
 
 ## 1. Title (0:00, 10 s)
-Hi everyone, I'm Kristjan, and with me are Ómar and Rami. Today we want to ask you a simple question: do you really need an expensive agent for every decision?
+Hi everyone, I'm Kristján, and with me are Ómar and Rami. Today we want to ask you a simple question: do you really need an expensive agent for every decision?
 
 ## 2. Motivation (0:10, 25 s)
 Most of an agent's decisions are small, like which file to open or which intent a message belongs to, and every one goes to a frontier model. Jev is different. It's a typed decision model that gives you a well calibrated probability for each answer, at a fraction of the cost. So our question was: if Jev takes the routine decisions and the agent handles the rest, do we save cost and time without losing accuracy?
@@ -18,7 +18,7 @@ Every comparison is paired, on the same 100 SWE-bench Verified tasks and the ful
 Here's the whole story. Each arrow goes from an agent alone to the same agent with Jev. Every arrow moves left, cheaper and faster, while accuracy barely moves. Ómar will walk you through the coding results.
 
 ## 6. SWE-bench Verified, normal writer (1:45, 25 s)
-Thanks, Kristjan. So with Sol, Jev solved 85 tasks against 84, and it cost 42% less. With Luna it was 66 against 69, which isn't significant, and 36% cheaper. But here's the surprise: plain BM25 did just as well. The writer can still search the repo itself, so the saving comes from dropping the explorer, not from Jev being clever.
+Thanks, Kristján. So with Sol, Jev solved 85 tasks against 84, and it cost 42% less. With Luna it was 66 against 69, which isn't significant, and 36% cheaper. But here's the surprise: plain BM25 did just as well. The writer can still search the repo itself, so the saving comes from dropping the explorer, not from Jev being clever.
 
 ## 7. SWE-bench Verified, restricted writer (2:10, 25 s)
 So when does the choice matter? We locked the writer to the three files it was given. Now Jev's files solved 76 tasks, and BM25's only 56. Twenty-one tasks were solved only with Jev, and just one only with BM25. Luna tells the same story, 58 against 40. And the true files get you to 84.
