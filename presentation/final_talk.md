@@ -17,7 +17,7 @@ Cheap typed decisions in the loop of strong agents
 
 Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad
 
-<!-- notes: Hi, we're Kristjan, Ómar and Rami. We asked whether you always need an expensive agent, or whether a cheap model can make some of its decisions. -->
+<!-- notes: Hi everyone, I'm Kristjan, and with me are Ómar and Rami. Today we want to ask you a simple question: do you really need an expensive agent for every decision? -->
 
 ---
 
@@ -28,7 +28,7 @@ Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad
 - Jev returns a probability for each answer at a fraction of the cost
 - Can Jev take the routine decisions and pass the rest to the agent without losing accuracy?
 
-<!-- notes: Agents send almost every decision to a frontier model, even simple ones like which file to open or which intent a query belongs to. Jev is a typed decision model: it returns a well calibrated probability for each answer at a fraction of the cost. If Jev makes the routine decisions and the agent handles the rest, do we save on cost and time without losing accuracy? -->
+<!-- notes: Most of an agent's decisions are small, like which file to open or which intent a message belongs to, and every one goes to a frontier model. Jev is different. It's a typed decision model that gives you a well calibrated probability for each answer, at a fraction of the cost. So our question was: if Jev takes the routine decisions and the agent handles the rest, do we save cost and time without losing accuracy? -->
 
 ---
 
@@ -40,7 +40,7 @@ Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad
 <div class="flow-title">Intent classification (BANKING77, CLINC150)</div>
 <div class="flow"><div class="box">Query</div><div class="arrow">→</div><div class="box">Jev<small>label from full catalog</small></div><div class="arrow">→</div><div class="split"><div class="box">p ≥ 0.96: use Jev's label</div><div class="box">otherwise: retrieval agent</div></div></div>
 
-<!-- notes: We tried two places. In the coding agent, the writer normally asks an explorer sub-agent, a second Sol agent, to find files. We replace only that step: BM25 retrieves twelve files, Jev scores them in one call, and the writer gets the top three. In intent classification, Jev picks a label, and if its probability is below 0.96 the query goes to a retrieval agent. -->
+<!-- notes: We put Jev in two places. First, a coding agent. Normally the writer asks an explorer, which is a second Sol agent, to go find the right files. We swap out just that step: BM25 pulls twelve files, Jev scores them in one call, and the writer gets the top three. Second, intent classification. Jev picks a label, and if it's less than 96% sure, we hand the query to a retrieval agent. -->
 
 ---
 
@@ -52,7 +52,7 @@ Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad
 - Controls: BM25 only, oracle files, writer restricted to the chosen files
 - Two agent models (GPT-6.1 Sol, GPT-6 Luna), exact McNemar tests
 
-<!-- notes: Every comparison is paired on the same 100 SWE-bench Verified tasks and full test sets, with prompts and the threshold frozen before collection. For coding we added BM25-only, oracle files, and a writer restricted to the chosen files, and we repeated everything with Luna. -->
+<!-- notes: Every comparison is paired, on the same 100 SWE-bench Verified tasks and the full intent test sets, with prompts and the threshold frozen in advance. We added controls, plain BM25, the true files, and a writer locked to its files, and repeated it all with a second model, Luna. -->
 
 ---
 
@@ -62,7 +62,7 @@ Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad
 
 ![](figures/cost_speed_accuracy.png)
 
-<!-- notes: Each arrow goes from an agent alone to the same agent with Jev. Every arrow moves left, so it's cheaper and faster, and accuracy stays about the same. Ómar has the coding results. -->
+<!-- notes: Here's the whole story. Each arrow goes from an agent alone to the same agent with Jev. Every arrow moves left, cheaper and faster, while accuracy barely moves. Ómar will walk you through the coding results. -->
 
 ---
 
@@ -77,7 +77,7 @@ Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad
 
 <p class="note">Out of 100 tasks. Jev vs native: p = 1.00 (Sol), p = 0.58 (Luna).</p>
 
-<!-- notes: With Sol, Jev resolved 85 tasks against 84 at 42% lower cost. With Luna it was 66 against 69, not significant, and 36% cheaper. But plain BM25 did just as well. The writer can still search the repository, so the saving comes from removing the explorer, not from Jev's choice. -->
+<!-- notes: Thanks, Kristjan. So with Sol, Jev solved 85 tasks against 84, and it cost 42% less. With Luna it was 66 against 69, which isn't significant, and 36% cheaper. But here's the surprise: plain BM25 did just as well. The writer can still search the repo itself, so the saving comes from dropping the explorer, not from Jev being clever. -->
 
 ---
 
@@ -93,7 +93,7 @@ Writer may only open the three selected files
 
 <p class="note">Jev vs BM25: p &lt; 0.001 for both models.</p>
 
-<!-- notes: When the writer can only open the three chosen files, the choice matters. With Sol, Jev resolved 76 tasks against 56 for BM25: 21 only with Jev, one only with BM25. Luna shows the same, 58 against 40. The true files reach 84. -->
+<!-- notes: So when does the choice matter? We locked the writer to the three files it was given. Now Jev's files solved 76 tasks, and BM25's only 56. Twenty-one tasks were solved only with Jev, and just one only with BM25. Luna tells the same story, 58 against 40. And the true files get you to 84. -->
 
 ---
 
@@ -109,7 +109,7 @@ BM25 top 50 → reorder → is a changed file in the top 5? (hit@5, %)
 
 <p class="note">Cost per call: Jev $0.0008, Luna $0.0023, Sol $0.044. Median latency: 0.4 s, 2.8 s, 7.1 s.</p>
 
-<!-- notes: To test that choice at scale, we reranked BM25's top fifty files on all 2,292 SWE-bench issues. Jev puts a changed file in its top five 92% of the time, against 68% for BM25. Luna and Sol are one to two points better, at three and fifty times Jev's cost. Rami will cover intent. -->
+<!-- notes: To check that at scale, we dropped the agent and reranked BM25's top fifty files on all 2,292 SWE-bench issues. Jev gets a correct file into its top five 92% of the time, compared with 68% for BM25. Luna and Sol do one to two points better, but they cost three and fifty times more. Rami, over to you. -->
 
 ---
 
@@ -119,7 +119,7 @@ BM25 top 50 → reorder → is a changed file in the top 5? (hit@5, %)
 
 ![](figures/jev_scores.png)
 
-<!-- notes: This is how confident Jev is. The dashed line is our 0.96 threshold. On CLINC150, 77% of queries clear it; BANKING77 has a longer tail, so 61% clear it and the rest go to the agent. On SWE-bench we always take the top three files, and Jev's best file score is usually between 0.7 and 0.95. -->
+<!-- notes: Thanks. This is how confident Jev is. The dashed line is our 0.96 threshold. On CLINC150, 77% of queries are above it. BANKING77 has a longer tail, so 61% make it and the rest go to the agent. And on the right, for SWE-bench, we always take the top three files, so there's no threshold; the best file usually scores between 0.7 and 0.95. -->
 
 ---
 
@@ -136,7 +136,7 @@ BM25 top 50 → reorder → is a changed file in the top 5? (hit@5, %)
 
 ![](figures/jev_coverage.png)
 
-<!-- notes: The answers Jev keeps are right 96.7% and 99.1% of the time. With Sol as the fallback, cost fell 59% on BANKING77 for a 0.68 point accuracy drop, and 75% on CLINC150 with no significant change. -->
+<!-- notes: When Jev does answer, it's right 96.7% of the time on BANKING77 and 99.1% on CLINC150. With Sol as the backup, that cut cost by 59% on BANKING77 for a drop of less than one point, and by 75% on CLINC150 with no real change in accuracy. -->
 
 ---
 
@@ -148,7 +148,7 @@ BM25 top 50 → reorder → is a changed file in the top 5? (hit@5, %)
 | One Sol call + 8 retrieved examples | 94.2% | 0.0014 | 1.9 s |
 | Jev + 8 retrieved examples | 91.3% | 0.0002 | 0.4 s |
 
-<!-- notes: In an exploratory follow-up, one Sol call with eight retrieved examples matched the full agent's accuracy at an eighth of the cost. -->
+<!-- notes: One more thing we tried: a single Sol call with eight retrieved examples matched the full agent's accuracy, at about an eighth of the cost. -->
 
 ---
 
@@ -159,7 +159,7 @@ BM25 top 50 → reorder → is a changed file in the top 5? (hit@5, %)
 - The 0.96 gate transferred to CLINC150 and to Luna
 - Limitations: certification bound 5.16% (target 5%), one rollout per task, public benchmarks
 
-<!-- notes: The savings were largest when Jev replaced a whole generative step. Its file choice only mattered when the writer was bound to it, and there it came within two points of an LLM reranker. The 0.96 threshold carried over to a new dataset and fallback model. Limits: our certification bound was 5.16%, just above the 5% target, and we ran one rollout per task. -->
+<!-- notes: So, takeaways. Jev saves the most when it replaces a whole generative step. Its file choice only matters when the agent has to trust it, and there it's within two points of an LLM reranker. And the 0.96 threshold carried over to a new dataset and a new model. The limits: our certification bound was 5.16%, just above our 5% target, and we ran one rollout per task. -->
 
 ---
 
@@ -170,4 +170,4 @@ BM25 top 50 → reorder → is a changed file in the top 5? (hit@5, %)
 
 github.com/KristjanDagur/CS329zFinalProject
 
-<!-- notes: That's the talk. Next we'll show the demo, and then we're happy to take questions. -->
+<!-- notes: That's our talk, thank you. Now we'll show you a quick demo, and after that we're happy to take your questions. -->
