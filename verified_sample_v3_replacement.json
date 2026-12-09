@@ -1,0 +1,24 @@
+{
+ "name": "verified-sample-v3-replacement",
+ "date": "2026-12-09",
+ "dataset": "SWE-bench/SWE-bench_Verified",
+ "dataset_revision": "78f471bf655a3137b2e8a75af1501690ec009ec3",
+ "split": "test",
+ "size": 1,
+ "method": "Replacement for psf__requests-2317, which failed the gold-resolves environment check in v3. Same rule and seed as verified-sample-v3-100: the next psf/requests instance in sha256(seed + ':' + instance_id) order after the two already allocated (psf__requests-6028, psf__requests-2317). Chosen from instance IDs only, without looking at any outcome for this task.",
+ "seed": "cs329z-verified-sample-v1",
+ "replaces": "psf__requests-2317",
+ "index_sha256": "fad0fdea4fc2315e9b78cdf80882a32e32393297052e502e0e63c79ad648fb85",
+ "replacement": {
+  "instance_ids": [
+   "psf__requests-5414"
+  ]
+ },
+ "tasks": [
+  {
+   "instance_id": "psf__requests-5414",
+   "repo": "psf/requests",
+   "base_commit": "39d0fdd9096f7dceccbc8f82e1eda7dd64717a8e"
+  }
+ ]
+}

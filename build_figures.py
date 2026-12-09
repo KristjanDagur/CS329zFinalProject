@@ -1,7 +1,7 @@
 """Figure: cost vs accuracy and time vs accuracy for all three experiments, side by side.
 
 Points (one per dataset x method):
-  SWE-bench Verified v3     verified_v3_evidence.json + runs/verified-v3 (99 tasks; accuracy =
+  SWE-bench Verified v3     verified_v3_evidence.json + runs/verified-v3 and runs/verified-v3-replacement (100 tasks; accuracy =
                             tasks resolved; normal writer, native explorer vs Jev; Sol and Luna)
   BANKING77 (Rami)          intent_evidence.json at origin/rami 0ed4ff6, read with `git show`
   BANKING77, Luna agent     intent_luna_evidence.json (same Jev decisions as the Sol run)
@@ -45,7 +45,7 @@ RAMI_COMMIT = '0ed4ff6'
 # filled = GPT-6.1 Sol agent, hollow = GPT-6 Luna agent. Text stays in text inks.
 DATASETS = {'clinc150': ('CLINC150', 'CLINC150 intents (5,500 test cases)', '#f47230'),
             'banking77': ('BANKING77', 'BANKING77 intents (3,080 test cases)', '#257de0'),
-            'verified': ('SWE-bench Verified', 'SWE-bench Verified coding (99 tasks)', '#00b894')}
+            'verified': ('SWE-bench Verified', f"SWE-bench Verified coding ({json.loads((ROOT / 'verified_v3_evidence.json').read_text())['tasks']} tasks)", '#00b894')}
 # series -> dataset, agent model, direct label
 SERIES = {'clinc150': ('clinc150', 'sol', 'CLINC150\nSol agent'),
           'clinc150_luna': ('clinc150', 'luna', 'CLINC150\nLuna agent'),
@@ -83,7 +83,7 @@ def collect():
     v3 = ROOT / 'runs' / 'verified-v3'
     if not v3.exists():
         raise SystemExit('runs/verified-v3 missing: unpack verified_runs_v3.tar.xz in the repository root first')
-    records = [json.loads(p.read_text()) for p in v3.glob('v3-*/result.json')]
+    records = [json.loads(p.read_text()) for d in (v3, ROOT / 'runs' / 'verified-v3-replacement') for p in d.glob('v3-*/result.json')]
     for model, series in (('sol', 'verified'), ('luna', 'verified_luna')):
         for cond, method in (('native', 'current'), ('jev', 'with_jev')):
             g = v['cells'][f'{model}/normal/{cond}']
