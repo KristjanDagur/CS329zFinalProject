@@ -46,8 +46,7 @@ def final_intent_rows(be, ce, banking_luna, clinc_luna):
         rows.extend((policy_row('Sol retrieval agent', original[sol_keys[0]], '0'),
                      policy_row(r'Jev $\to$ Sol', original[sol_keys[1]], routed),
                      policy_row('Luna retrieval agent', luna[luna_keys[0]], '0'),
-                     policy_row(r'Jev $\to$ Luna', luna[luna_keys[1]], routed),
-                     policy_row('Jev alone', original['jev'], '100')))
+                     policy_row(r'Jev $\to$ Luna', luna[luna_keys[1]], routed)))
     return rows
 
 
