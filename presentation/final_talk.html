@@ -1,0 +1,3807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is an Expensive Agent Always the Way to Go?</title>
+
+
+<!-- KaTeX for LaTeX math -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
+
+<!-- Chart.js for inline charts -->
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+<!-- highlight.js for code syntax highlighting -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/styles/github.min.css">
+<script defer src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+
+<style>
+/* Colloquium Default Theme */
+
+/* ===== Custom Properties ===== */
+:root {
+    --colloquium-bg: #ffffff;
+    --colloquium-text: #1a1a2e;
+    --colloquium-heading: #16213e;
+    --colloquium-accent: #0f3460;
+    --colloquium-link: #e94560;
+    --colloquium-code-bg: #f4f4f8;
+    --colloquium-code-text: #1a1a2e;
+    --colloquium-muted: #6b7280;
+    --colloquium-border: #e5e7eb;
+    --colloquium-progress-bg: #e5e7eb;
+    --colloquium-progress-fill: #0f3460;
+
+    --colloquium-font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
+    --colloquium-font-heading: "Inter", "Helvetica Neue", Arial, sans-serif;
+    --colloquium-font-mono: "JetBrains Mono", "Fira Code", "Consolas", monospace;
+
+    /* 16:9 reference dimensions — slides are authored at this size and scaled */
+    --colloquium-slide-width: 1280;
+    --colloquium-slide-height: 720;
+    --colloquium-slide-padding: 60px;
+    --colloquium-chapter-bar-height: 30px;
+}
+
+/* ===== Reset & Base ===== */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--colloquium-font-body);
+    color: var(--colloquium-text);
+    background: #000;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== Slide Container — 16:9 scaling ===== */
+/* The deck is a fixed 1280x720 canvas that gets CSS-transformed to fit the viewport */
+.colloquium-deck {
+    width: 1280px;
+    height: 720px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    background: var(--colloquium-bg);
+    overflow: hidden;
+}
+
+.slide {
+    display: none;
+    flex-direction: column;
+    justify-content: flex-start;
+    width: 1280px;
+    height: 720px;
+    padding: var(--colloquium-slide-padding);
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    font-size: 24px;
+    line-height: 1.5;
+    background: var(--colloquium-bg);
+}
+
+.slide.active {
+    display: flex;
+}
+
+/* ===== Typography ===== */
+.slide h1 {
+    font-family: var(--colloquium-font-heading);
+    font-size: 2.2em;
+    font-weight: 700;
+    color: var(--colloquium-heading);
+    margin-bottom: 0.4em;
+    line-height: 1.2;
+}
+
+.slide h2 {
+    font-family: var(--colloquium-font-heading);
+    font-size: 1.6em;
+    font-weight: 600;
+    color: var(--colloquium-heading);
+    margin-bottom: 0.5em;
+    line-height: 1.3;
+}
+
+.slide h3 {
+    font-family: var(--colloquium-font-heading);
+    font-size: 1.2em;
+    font-weight: 600;
+    color: var(--colloquium-heading);
+    margin-bottom: 0.4em;
+}
+
+.slide p {
+    margin-bottom: 0.8em;
+}
+
+.slide p:last-child {
+    margin-bottom: 0;
+}
+
+/* Step/animate reveals wrap blocks in generated fragment <div>s, which makes a
+   mid-slide paragraph :last-child of its wrapper and strips the 0.8em spacing
+   above -- visually merging it with the next fragment's paragraph. Restore the
+   margin unless the wrapper really is the last block in its container. */
+.slide div.fragment[data-fragment-index]:not(:last-child) > p:last-child {
+    margin-bottom: 0.8em;
+}
+
+.slide strong {
+    font-weight: 600;
+}
+
+.slide em {
+    font-style: italic;
+}
+
+/* ===== Lists ===== */
+.slide ul, .slide ol {
+    margin-bottom: 0.8em;
+    padding-left: 1.4em;
+}
+
+.slide li {
+    margin-bottom: 0.3em;
+}
+
+.slide li::marker {
+    color: var(--colloquium-accent);
+}
+
+/* ===== Links ===== */
+.slide a {
+    color: var(--colloquium-link);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s;
+}
+
+.slide a:hover {
+    border-bottom-color: var(--colloquium-link);
+}
+
+/* ===== Code ===== */
+.slide code {
+    font-family: var(--colloquium-font-mono);
+    font-size: 0.85em;
+    background: var(--colloquium-code-bg);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.slide pre {
+    background: var(--colloquium-code-bg);
+    border-radius: 8px;
+    padding: 1em 1.2em;
+    margin-bottom: 0.8em;
+    overflow-x: hidden;
+    font-size: 0.75em;
+    line-height: 1.5;
+}
+
+.slide pre code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+/* ===== Images ===== */
+.slide img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 4px;
+    object-fit: contain;
+}
+
+.slide .slide-content {
+    flex: 1;
+    min-height: 0;
+    overflow: visible;
+}
+
+.slide .slide-content img {
+    max-height: calc(720px - var(--colloquium-slide-padding) * 2 - 100px);
+    display: block;
+}
+
+.colloquium-iframe-container {
+    max-width: 100%;
+}
+
+.colloquium-iframe {
+    display: block;
+    max-width: 100%;
+}
+
+/* Remote iframe contents are interactive on screen but unreliable in browser
+   print output. Export captures real page snapshots for print; the linked
+   card is a fallback when a snapshot could not be captured. Both are
+   print-only. */
+.colloquium-iframe-print-fallback,
+.colloquium-iframe-print-snapshot {
+    display: none;
+}
+
+.align-center .slide-content > .colloquium-iframe-container {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.align-left .slide-content > .colloquium-iframe-container {
+    margin-right: auto;
+}
+
+.align-right .slide-content > .colloquium-iframe-container {
+    margin-left: auto;
+}
+
+.slide figure.colloquium-figure {
+    margin: 0 auto 0.8em;
+    max-width: 100%;
+    width: fit-content;
+}
+
+.slide figure.colloquium-figure > img {
+    display: block;
+}
+
+.slide figure.colloquium-figure > figcaption {
+    margin-top: 0.45em;
+    font-size: 0.6em;
+    line-height: 1.35;
+    color: var(--colloquium-muted);
+}
+
+.slide.figure-caption,
+.slide.figure-captions {
+    counter-reset: colloquium-figure;
+}
+
+.slide.figure-caption figure.colloquium-figure,
+.slide.figure-captions figure.colloquium-figure {
+    counter-increment: colloquium-figure;
+}
+
+.slide.figure-caption figure.colloquium-figure > figcaption::before,
+.slide.figure-captions figure.colloquium-figure > figcaption::before {
+    content: "Figure " counter(colloquium-figure) ": ";
+    color: var(--colloquium-heading);
+    font-weight: 600;
+}
+
+/* ===== Box ===== */
+.colloquium-box {
+    border-radius: 18px;
+    padding: 0.85em 1em;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.colloquium-box--accent {
+    background: var(--colloquium-accent);
+    color: white;
+}
+
+.colloquium-box--muted {
+    background: var(--colloquium-code-bg);
+    color: var(--colloquium-text);
+}
+
+.colloquium-box--surface {
+    background: color-mix(in srgb, var(--colloquium-bg) 85%, white 15%);
+    color: var(--colloquium-text);
+    border: 1px solid var(--colloquium-border);
+}
+
+.colloquium-box--align-center {
+    text-align: center;
+}
+
+.colloquium-box--align-right {
+    text-align: right;
+}
+
+.colloquium-box-title {
+    font-weight: 700;
+    margin-bottom: 0.35em;
+}
+
+.colloquium-box-content > :first-child {
+    margin-top: 0;
+}
+
+.colloquium-box-content > :last-child {
+    margin-bottom: 0;
+}
+
+.colloquium-box ul,
+.colloquium-box ol {
+    margin-bottom: 0;
+    padding-left: 1.25em;
+}
+
+.colloquium-box li::marker {
+    color: var(--colloquium-accent);
+}
+
+.colloquium-box--compact .colloquium-box-title {
+    margin-bottom: 0.25em;
+}
+
+.colloquium-box--compact .colloquium-box-content p {
+    margin: 0.3em 0;
+}
+
+.colloquium-box--compact ul,
+.colloquium-box--compact ol {
+    margin-top: 0.35em;
+    margin-bottom: 0;
+    padding-left: 1.2em;
+}
+
+.colloquium-box--compact li {
+    margin-bottom: 0.08em;
+    line-height: 1.14;
+}
+
+.colloquium-box--compact li + li {
+    margin-top: 0.02em;
+}
+
+.colloquium-box--accent li::marker {
+    color: white;
+}
+
+.colloquium-box--accent a,
+.colloquium-box--accent strong,
+.colloquium-box--accent em,
+.colloquium-box--accent code {
+    color: inherit;
+}
+
+.colloquium-box--accent code {
+    background: color-mix(in srgb, black 12%, transparent);
+}
+
+/* ===== Charts ===== */
+.colloquium-chart-container {
+    width: 100%;
+    height: 400px;
+    margin: 0.5em 0;
+}
+
+.slide .slide-content img.colloquium-chart-print {
+    display: none;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    max-height: none;
+}
+
+/* ===== Tables ===== */
+.slide table {
+    border-collapse: collapse;
+    margin-bottom: 0.8em;
+    font-size: 0.85em;
+    width: 100%;
+}
+
+.slide th, .slide td {
+    border: 1px solid var(--colloquium-border);
+    padding: 0.4em 0.7em;
+    text-align: left;
+}
+
+.slide th {
+    background: var(--colloquium-code-bg);
+    font-weight: 600;
+}
+
+/* ===== Blockquotes ===== */
+.slide blockquote {
+    border-left: 4px solid var(--colloquium-accent);
+    padding-left: 1em;
+    margin-bottom: 0.8em;
+    color: var(--colloquium-muted);
+    font-style: italic;
+}
+
+/* ===== Horizontal Rule ===== */
+.slide hr {
+    border: none;
+    border-top: 2px solid var(--colloquium-border);
+    margin: 1em 0;
+}
+
+/* ===== Math (KaTeX) ===== */
+.slide .katex-display {
+    margin: 0.8em 0;
+    overflow-x: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    width: 100%;
+    touch-action: pan-y;
+    overscroll-behavior-x: none;
+}
+
+.slide .katex-display .katex {
+    max-width: 100%;
+    pointer-events: none;
+}
+
+.slide .katex-display::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+}
+
+/* ===== Layout: Title Slide ===== */
+.slide--title {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.slide--title.active {
+    display: flex;
+}
+
+.slide--title h1 {
+    font-size: 2.8em;
+    margin-bottom: 0.3em;
+}
+
+.slide--title .slide-content {
+    flex: 0 0 auto;
+}
+
+.slide--title .slide-content p {
+    font-size: 1.1em;
+    color: var(--colloquium-muted);
+}
+
+/* Shared title-slide components */
+.colloquium-title-eyebrow {
+    font-size: 0.72em;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--colloquium-accent);
+    margin-bottom: 1.1em;
+}
+
+/* Per-slide eyebrow label above the heading (<!-- eyebrow: ... -->) */
+.slide-eyebrow {
+    font-size: 0.6em;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: var(--colloquium-accent);
+    margin-bottom: 0.7em;
+}
+
+.slide--title-sidebar .slide-eyebrow {
+    grid-column: 1;
+}
+
+.slide--section-break .slide-eyebrow {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.colloquium-title-rule {
+    width: 84px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--colloquium-accent);
+    margin-bottom: 1.4em;
+}
+
+.colloquium-title-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15em;
+}
+
+.colloquium-title-meta p {
+    margin: 0;
+    color: var(--colloquium-muted);
+}
+
+.colloquium-title-name {
+    font-size: 1.55em;
+    font-weight: 500;
+    color: var(--colloquium-heading);
+}
+
+.colloquium-title-note {
+    font-size: 0.9em;
+    line-height: 1.45;
+    color: var(--colloquium-muted);
+    max-width: 26em;
+}
+
+/* ===== Layout: Title Left ===== */
+.slide--title-left {
+    justify-content: center;
+    align-items: flex-start;
+    text-align: left;
+    padding: 72px 84px 60px;
+}
+
+.slide--title-left.active {
+    display: flex;
+}
+
+.slide--title-left h1 {
+    max-width: 980px;
+    font-size: 3em;
+    line-height: 1.02;
+    letter-spacing: -0.05em;
+    margin-bottom: 0.95em;
+}
+
+.slide--title-left .slide-content {
+    flex: 0 0 auto;
+    max-width: 560px;
+}
+
+.slide--title-left .slide-content > * + * {
+    margin-top: 1em;
+}
+
+/* ===== Layout: Title Sidebar ===== */
+.slide--title-sidebar {
+    padding: 72px 84px 60px;
+}
+
+.slide--title-sidebar.active {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    column-gap: 56px;
+    align-content: center;
+    align-items: start;
+}
+
+.slide--title-sidebar h1 {
+    grid-column: 1;
+    align-self: start;
+    max-width: 760px;
+    font-size: 2.9em;
+    line-height: 1.03;
+    letter-spacing: -0.045em;
+    text-align: left;
+    margin: 0;
+}
+
+.slide--title-sidebar .slide-content {
+    grid-column: 2;
+    align-self: start;
+    position: relative;
+    padding: 0 0 24px 28px;
+}
+
+.slide--title-sidebar .slide-content::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 24px;
+    left: 0;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--colloquium-accent);
+}
+
+.slide--title-sidebar .slide-content > * + * {
+    margin-top: 1em;
+}
+
+.slide--title-sidebar.title-sidebar-rule-full .slide-content {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.slide--title-sidebar.title-sidebar-rule-full .slide-content::before {
+    bottom: 0;
+}
+
+/* Title-sidebar uses grid, so vertical positioning maps to align-content. */
+.slide--title-sidebar.valign-top.active {
+    align-content: start;
+}
+
+.slide--title-sidebar.valign-center.active {
+    align-content: center;
+}
+
+.slide--title-sidebar.valign-bottom.active {
+    align-content: end;
+}
+
+/* ===== Layout: Title Banner ===== */
+.slide--title-banner {
+    justify-content: flex-start;
+    align-items: flex-start;
+    text-align: left;
+    padding: 72px 84px 60px;
+}
+
+.slide--title-banner.active {
+    display: flex;
+}
+
+.slide--title-banner h1 {
+    max-width: 980px;
+    font-size: 3em;
+    line-height: 1.02;
+    letter-spacing: -0.05em;
+    margin-bottom: 0.45em;
+}
+
+.slide--title-banner .slide-content {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    max-width: 620px;
+}
+
+.slide--title-banner .slide-content > * + * {
+    margin-top: 1em;
+}
+
+/* ===== Layout: Section Break ===== */
+.slide--section-break {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    background: var(--colloquium-accent);
+    color: #ffffff;
+}
+
+.slide--section-break.active {
+    display: flex;
+}
+
+.slide--section-break h2 {
+    color: #ffffff;
+    font-size: 2.2em;
+}
+
+.slide--section-break .slide-content {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* ===== Layout: Two Column ===== */
+.slide--two-column .slide-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2em;
+    align-items: start;
+    width: 100%;
+}
+
+/* ===== Layout: Image Left ===== */
+.slide--image-left .slide-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2em;
+    align-items: center;
+    width: 100%;
+}
+
+.slide--image-left .slide-content img {
+    max-height: 500px;
+}
+
+/* ===== Layout: Image Right ===== */
+.slide--image-right .slide-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2em;
+    align-items: center;
+    width: 100%;
+}
+
+.slide--image-right .slide-content img {
+    max-height: 500px;
+    order: 2;
+}
+
+/* ===== Layout: Code ===== */
+.slide--code pre {
+    font-size: 0.7em;
+    max-height: 500px;
+}
+
+/* ===== Utility: Title Position ===== */
+.title-top.active { justify-content: flex-start; }
+.title-center.active { justify-content: center; }
+.title-center.active > h1, .title-center.active > h2 { text-align: center; }
+.title-hidden h1, .title-hidden h2 { display: none; }
+
+/* ===== Utility: Text Alignment ===== */
+.align-left.active { text-align: left; }
+.align-center.active { text-align: center; }
+.align-right.active { text-align: right; }
+
+.align-center.active .slide-content > img,
+.align-center.active .slide-content > p > img {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.align-left.active .slide-content > img,
+.align-left.active .slide-content > p > img {
+    display: block;
+    margin-right: auto;
+}
+
+.align-right.active .slide-content > img,
+.align-right.active .slide-content > p > img {
+    display: block;
+    margin-left: auto;
+}
+
+/* ===== Utility: Vertical Alignment ===== */
+/* ===== Utility: Tall right figure =====
+   Opt-in slide class (<!-- class: img-tall-right -->) for columns slides:
+   the slide becomes the column grid itself, using the tracks the columns
+   directive emits as --colloquium-columns, so the figure column follows
+   the chosen ratio (40/60, 60/40, 1/2/1, ...). The eyebrow, title, and the
+   other columns stack in the left tracks; the last column spans from the
+   top of the slide to the bottom of the content area, so a captioned figure
+   or an image followed by its caption runs the full height with the caption
+   directly beneath. */
+.slide.img-tall-right.active {
+    display: grid;
+}
+.slide.img-tall-right {
+    grid-template-columns: var(--colloquium-columns, minmax(0, 1fr) minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: 2em;
+    align-content: start;
+}
+.slide.img-tall-right > .slide-eyebrow {
+    grid-column: 1 / -2;
+    grid-row: 1;
+}
+.slide.img-tall-right > h1,
+.slide.img-tall-right > h2 {
+    grid-column: 1 / -2;
+    grid-row: 2;
+}
+.slide.img-tall-right > .slide-content.colloquium-grid { display: contents; }
+.slide.img-tall-right > .slide-content.colloquium-grid > .col {
+    grid-row: 3;
+    min-height: 0;
+}
+.slide.img-tall-right > .slide-content.colloquium-grid > .col:last-child {
+    grid-column: -2 / -1;
+    grid-row: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 0;
+}
+
+.valign-top.active { justify-content: flex-start; }
+.valign-center.active { justify-content: center; }
+.valign-bottom.active { justify-content: flex-end; }
+
+/* justify-content can only move things when the slide has free space, and
+   the content block normally grows to fill it. With valign: center or
+   bottom, and on section breaks (centered by their layout), the block takes
+   its natural height instead, so the heading and content move as one group.
+   Two cases keep filling the slide: rows, whose tracks divide its full
+   height, and a lone captioned figure, which img-valign positions. */
+.slide.valign-center > .slide-content:not(.colloquium-rows):not(:has(> figure.colloquium-figure:first-child:last-child)),
+.slide.valign-bottom > .slide-content:not(.colloquium-rows):not(:has(> figure.colloquium-figure:first-child:last-child)),
+.slide--section-break > .slide-content:not(.colloquium-rows):not(:has(> figure.colloquium-figure:first-child:last-child)) {
+    flex: 0 1 auto;
+}
+
+/* ===== Utility: Columns ===== */
+.colloquium-grid {
+    display: grid;
+    gap: 2em;
+    align-items: stretch;
+    width: 100%;
+}
+
+/* ===== Utility: Rows ===== */
+.colloquium-rows {
+    display: grid;
+    gap: 0.9em;
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+}
+
+.colloquium-row {
+    min-height: 0;
+}
+
+/* Images in grid layouts: fit within the available content height */
+.colloquium-grid img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: calc(720px - var(--colloquium-slide-padding) * 2 - 100px);
+    object-fit: contain;
+}
+
+.colloquium-rows img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.colloquium-grid > .col,
+.colloquium-rows > .colloquium-row {
+    min-width: 0;
+    min-height: 0;
+    overflow: visible;
+}
+
+.slide .slide-content:has(> figure.colloquium-figure:first-child:last-child),
+.slide .colloquium-grid > .col:has(> figure.colloquium-figure:first-child:last-child),
+.slide .colloquium-row:has(> figure.colloquium-figure:first-child:last-child) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.colloquium-grid > .col > :last-child,
+.colloquium-rows > .colloquium-row > :last-child {
+    margin-bottom: 0;
+}
+
+/* Standalone images inside grid cells should fit the cell by default. */
+.slide .colloquium-grid > .col > p:first-child:last-child:has(> img),
+.slide .colloquium-row > p:first-child:last-child:has(> img) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+.slide.img-valign-top .colloquium-grid > .col > p:first-child:last-child:has(> img),
+.slide.img-valign-top .colloquium-row > p:first-child:last-child:has(> img) {
+    align-items: flex-start;
+}
+
+.slide.img-valign-center .colloquium-grid > .col > p:first-child:last-child:has(> img),
+.slide.img-valign-center .colloquium-row > p:first-child:last-child:has(> img) {
+    align-items: center;
+}
+
+.slide.img-valign-bottom .colloquium-grid > .col > p:first-child:last-child:has(> img),
+.slide.img-valign-bottom .colloquium-row > p:first-child:last-child:has(> img) {
+    align-items: flex-end;
+}
+
+.slide.img-valign-center .slide-content:has(> figure.colloquium-figure:first-child:last-child),
+.slide.img-valign-center .colloquium-grid > .col:has(> figure.colloquium-figure:first-child:last-child),
+.slide.img-valign-center .colloquium-row:has(> figure.colloquium-figure:first-child:last-child) {
+    justify-content: center;
+}
+
+.slide.img-valign-bottom .slide-content:has(> figure.colloquium-figure:first-child:last-child),
+.slide.img-valign-bottom .colloquium-grid > .col:has(> figure.colloquium-figure:first-child:last-child),
+.slide.img-valign-bottom .colloquium-row:has(> figure.colloquium-figure:first-child:last-child) {
+    justify-content: flex-end;
+}
+
+.slide .slide-content > figure.colloquium-figure:first-child:last-child,
+.slide .colloquium-grid > .col > figure.colloquium-figure:first-child:last-child,
+.slide .colloquium-row > figure.colloquium-figure:first-child:last-child {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    width: auto;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+}
+
+.slide .colloquium-grid > .col > p:first-child:last-child:has(> img) > img,
+.slide .colloquium-row > p:first-child:last-child:has(> img) > img {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: top center;
+    min-height: 0;
+}
+
+.slide .slide-content > figure.colloquium-figure:first-child:last-child > img,
+.slide .colloquium-grid > .col > figure.colloquium-figure:first-child:last-child > img,
+.slide .colloquium-row > figure.colloquium-figure:first-child:last-child > img {
+    width: auto;
+    height: auto;
+    flex: 0 0 auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: top center;
+    min-height: 0;
+}
+
+.slide.img-valign-top .colloquium-grid > .col > p:first-child:last-child:has(> img) > img,
+.slide.img-valign-top .colloquium-row > p:first-child:last-child:has(> img) > img,
+.slide.img-valign-top .slide-content > figure.colloquium-figure:first-child:last-child > img,
+.slide.img-valign-top .colloquium-grid > .col > figure.colloquium-figure:first-child:last-child > img,
+.slide.img-valign-top .colloquium-row > figure.colloquium-figure:first-child:last-child > img {
+    object-position: top center;
+}
+
+.slide.img-valign-center .colloquium-grid > .col > p:first-child:last-child:has(> img) > img,
+.slide.img-valign-center .colloquium-row > p:first-child:last-child:has(> img) > img,
+.slide.img-valign-center .slide-content > figure.colloquium-figure:first-child:last-child > img,
+.slide.img-valign-center .colloquium-grid > .col > figure.colloquium-figure:first-child:last-child > img,
+.slide.img-valign-center .colloquium-row > figure.colloquium-figure:first-child:last-child > img {
+    object-position: center center;
+}
+
+.slide.img-valign-bottom .colloquium-grid > .col > p:first-child:last-child:has(> img) > img,
+.slide.img-valign-bottom .colloquium-row > p:first-child:last-child:has(> img) > img,
+.slide.img-valign-bottom .slide-content > figure.colloquium-figure:first-child:last-child > img,
+.slide.img-valign-bottom .colloquium-grid > .col > figure.colloquium-figure:first-child:last-child > img,
+.slide.img-valign-bottom .colloquium-row > figure.colloquium-figure:first-child:last-child > img {
+    object-position: bottom center;
+}
+
+/* ===== Figure columns =====
+   A grid column or row cell whose first child is an image (a bare <img>, or
+   a paragraph holding only an image) followed by nothing but paragraphs
+   (its caption or source line) lays out as a flex column: the image shrinks
+   to the height left beside the caption, the caption stays directly beneath
+   it, and the column keeps the width given by the columns directive. No
+   class is needed; captioned <figure> elements have their own rules above.
+   :has() cannot nest, so the bare-image and wrapped-image cases are
+   separate selectors. The structural conditions sit in :where(), so the
+   container, image, and caption rules have zero specificity and any deck
+   CSS overrides them. The one exception is max-height: the theme's own
+   `.slide .slide-content img` (0,2,1) caps image height, so a rule at
+   exactly that specificity lifts the cap to the column height; it carries
+   nothing else. */
+:where(.slide .colloquium-grid > .col:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))),
+:where(.slide .colloquium-row:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))),
+:where(.slide .colloquium-grid > .col:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))),
+:where(.slide .colloquium-row:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 0;
+}
+
+:where(.slide .colloquium-grid > .col:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p))) > p:first-child),
+:where(.slide .colloquium-row:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p))) > p:first-child) {
+    display: contents;
+}
+
+:where(.slide .colloquium-grid > .col:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p))) > img:first-child),
+:where(.slide .colloquium-row:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p))) > img:first-child),
+:where(.slide .colloquium-grid > .col:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p))) > p:first-child > img),
+:where(.slide .colloquium-row:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p))) > p:first-child > img) {
+    display: block;
+    flex: 0 1 auto;
+    min-height: 0;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    margin: 0;
+    object-fit: contain;
+}
+
+.slide .slide-content :where(.colloquium-grid > .col:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))) > img:first-child,
+.slide .slide-content :where(.colloquium-row:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))) > img:first-child,
+.slide .slide-content :where(.colloquium-grid > .col:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))) > p:first-child > img,
+.slide .slide-content :where(.colloquium-row:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))) > p:first-child > img {
+    max-height: 100%;
+}
+
+:where(.slide .colloquium-grid > .col:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p))) > p:not(:first-child)),
+:where(.slide .colloquium-row:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p))) > p:not(:first-child)),
+:where(.slide .colloquium-grid > .col:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p))) > p:not(:first-child)),
+:where(.slide .colloquium-row:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p))) > p:not(:first-child)) {
+    flex: 0 0 auto;
+    max-width: 100%;
+    margin: 0.45em 0 0;
+}
+
+:where(.slide.img-valign-center .colloquium-grid > .col:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))),
+:where(.slide.img-valign-center .colloquium-row:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))),
+:where(.slide.img-valign-center .colloquium-grid > .col:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))),
+:where(.slide.img-valign-center .colloquium-row:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))) {
+    justify-content: center;
+}
+
+:where(.slide.img-valign-bottom .colloquium-grid > .col:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))),
+:where(.slide.img-valign-bottom .colloquium-row:has(> img:first-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))),
+:where(.slide.img-valign-bottom .colloquium-grid > .col:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))),
+:where(.slide.img-valign-bottom .colloquium-row:has(> p:first-child > img:only-child):has(> p:not(:first-child)):not(:has(> :not(:first-child):not(p)))) {
+    justify-content: flex-end;
+}
+
+.img-overflow .colloquium-grid > .col,
+.img-overflow .colloquium-rows > .colloquium-row,
+.img-overflow .slide-content {
+    overflow: visible;
+}
+
+.slide.img-overflow .colloquium-grid > .col > p:first-child:last-child:has(> img),
+.slide.img-overflow .colloquium-row > p:first-child:last-child:has(> img),
+.slide.img-overflow .slide-content > figure.colloquium-figure:first-child:last-child,
+.slide.img-overflow .colloquium-grid > .col > figure.colloquium-figure:first-child:last-child,
+.slide.img-overflow .colloquium-row > figure.colloquium-figure:first-child:last-child {
+    overflow: visible;
+}
+
+.slide.img-overflow .colloquium-grid > .col > p:first-child:last-child:has(> img) > img,
+.slide.img-overflow .colloquium-row > p:first-child:last-child:has(> img) > img,
+.slide.img-overflow .slide-content > figure.colloquium-figure:first-child:last-child > img,
+.slide.img-overflow .colloquium-grid > .col > figure.colloquium-figure:first-child:last-child > img,
+.slide.img-overflow .colloquium-row > figure.colloquium-figure:first-child:last-child > img {
+    width: auto;
+    height: auto;
+    flex: 0 0 auto;
+    max-width: none;
+    max-height: none;
+}
+
+/* ===== Utility: Image Alignment (independent of title) ===== */
+.img-align-center .slide-content img,
+.img-align-left .slide-content img,
+.img-align-right .slide-content img {
+    display: block;
+}
+
+.img-align-center .slide-content img { margin-left: auto; margin-right: auto; }
+.img-align-left .slide-content img { margin-right: auto; }
+.img-align-right .slide-content img { margin-left: auto; }
+
+/* ===== Utility: Image Fill ===== */
+.img-fill .slide-content img {
+    max-height: none;
+    max-width: none;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.img-fill .slide-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+}
+
+/* ===== Utility: Padding ===== */
+.pad-compact.active { padding: 30px; }
+.pad-normal.active  { padding: 60px; }
+.pad-wide.active    { padding: 90px; }
+
+/* ===== Utility: Font Size (slide-level) ===== */
+.size-small.active  { font-size: 20px; }
+.size-normal.active { font-size: 24px; }
+.size-large.active  { font-size: 28px; }
+
+/* ===== Utility: Inline/Block Text Size ===== */
+.text-xs { font-size: 0.65em; }
+.text-sm { font-size: 0.8em; }
+.text-base { font-size: 1em; }
+.text-lg { font-size: 1.2em; }
+.text-xl { font-size: 1.4em; }
+.text-2xl { font-size: 1.7em; }
+.text-3xl { font-size: 2.2em; }
+.text-4xl { font-size: 2.8em; }
+
+/* ===== Utility: Spacing ===== */
+.colloquium-spacer-sm { height: 0.75em; }
+.colloquium-spacer-md { height: 1.25em; }
+.colloquium-spacer-lg { height: 2em; }
+
+/* ===== Utility: Footnotes ===== */
+.colloquium-footnote {
+    margin-top: 1em;
+    font-size: 0.68em;
+    line-height: 1.35;
+    color: var(--colloquium-muted);
+}
+
+.colloquium-footnote p {
+    margin: 0.35em 0 0;
+}
+
+.colloquium-footnote p:first-child {
+    margin-top: 0;
+}
+
+/* ===== Fragments (incremental reveal) ===== */
+.fragment[data-fragment-index] {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+.fragment[data-fragment-index].visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* ===== Footer (inside each slide) ===== */
+.colloquium-footer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    font-size: 13px;
+    color: var(--colloquium-muted);
+    user-select: none;
+}
+
+.colloquium-footer-left,
+.colloquium-footer-center,
+.colloquium-footer-right {
+    display: flex;
+    align-items: center;
+}
+
+.colloquium-footer-left   { justify-content: flex-start; }
+.colloquium-footer-center { justify-content: center; flex: 1; }
+.colloquium-footer-right  { justify-content: flex-end; }
+
+.colloquium-footer-nav {
+    cursor: pointer;
+}
+
+.slide .colloquium-footer-logo {
+    height: 24px;
+    width: auto;
+    border-radius: 0;
+    max-height: none;
+}
+
+.colloquium-footer-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.colloquium-counter {
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.colloquium-counter:hover {
+    opacity: 1;
+}
+
+.colloquium-footer-nav:hover {
+    color: var(--colloquium-accent);
+}
+
+/* Inverted footer on section breaks */
+.slide--section-break .colloquium-footer {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* ===== Slide Picker Overlay ===== */
+.colloquium-picker-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 200;
+}
+
+.colloquium-picker-overlay.active {
+    display: block;
+}
+
+.colloquium-picker {
+    position: absolute;
+    bottom: 48px;
+    right: 24px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    max-height: 70vh;
+    overflow-y: auto;
+    width: 360px;
+    padding: 8px 0;
+}
+
+.colloquium-picker-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 20px;
+    border: none;
+    background: none;
+    font-family: var(--colloquium-font-body);
+    font-size: 15px;
+    color: var(--colloquium-text);
+    cursor: pointer;
+    text-align: left;
+}
+
+.colloquium-picker-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.colloquium-picker-item:hover {
+    background: var(--colloquium-code-bg);
+}
+
+.colloquium-picker-item.current {
+    color: var(--colloquium-accent);
+    font-weight: 600;
+}
+
+/* Slide numbers and chapter ranges share one right-aligned column */
+.colloquium-picker-num {
+    flex: none;
+    color: var(--colloquium-muted);
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: right;
+}
+
+/* Rows align their titles with chapter titles: edge + caret column + gap */
+.colloquium-picker--chapters .colloquium-picker-item {
+    padding-left: 40px;
+}
+
+.colloquium-picker-item.current .colloquium-picker-num {
+    color: var(--colloquium-accent);
+}
+
+/* Chapters: collapsible groups; only the current chapter opens by default */
+.colloquium-picker-chapter + .colloquium-picker-chapter,
+.colloquium-picker-item + .colloquium-picker-chapter {
+    border-top: 1px solid var(--colloquium-border);
+}
+
+.colloquium-picker-chapter-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 20px;
+    border: none;
+    background: none;
+    font-family: var(--colloquium-font-body);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--colloquium-heading);
+    cursor: pointer;
+    text-align: left;
+}
+
+.colloquium-picker-chapter-header:hover {
+    background: var(--colloquium-code-bg);
+}
+
+.colloquium-picker-chapter-header.current {
+    color: var(--colloquium-accent);
+}
+
+.colloquium-picker-chapter-toggle {
+    flex: none;
+    width: 10px;
+    text-align: left;
+    color: var(--colloquium-muted);
+}
+
+.colloquium-picker-chapter-toggle::before {
+    content: "\25B8";
+    display: inline-block;
+    transition: transform 0.15s;
+}
+
+.colloquium-picker-chapter.expanded .colloquium-picker-chapter-toggle::before {
+    transform: rotate(90deg);
+}
+
+.colloquium-picker-chapter-range {
+    color: var(--colloquium-muted);
+    font-size: 13px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.colloquium-picker-chapter-slides {
+    display: none;
+    padding-bottom: 4px;
+}
+
+.colloquium-picker-chapter.expanded .colloquium-picker-chapter-slides {
+    display: block;
+}
+
+
+/* ===== Chapter Bar (frontmatter chapter_bar, <!-- chapter-bar: ... -->) =====
+   One labeled segment per chapter along the slide's bottom edge. Each
+   segment's track fills to --chapter-progress: done chapters are full, the
+   current one fills as its slides advance. The footer and anything pinned
+   above it shift up by --colloquium-chapter-bar-offset, and the content area
+   shrinks by --colloquium-chapter-bar-height. The unlabeled `bars` style only
+   lifts the footer off the tracks; the content area keeps its full height. */
+.slide.has-chapter-bar {
+    --colloquium-chapter-bar-offset: var(--colloquium-chapter-bar-height);
+    padding-bottom: calc(var(--colloquium-slide-padding) + var(--colloquium-chapter-bar-height));
+}
+
+.slide.has-chapter-bar:has(> .colloquium-chapter-bar--bars) {
+    --colloquium-chapter-bar-height: 0px;
+    --colloquium-chapter-bar-offset: 12px;
+}
+
+.slide.has-chapter-bar .colloquium-footer {
+    bottom: var(--colloquium-chapter-bar-offset);
+}
+
+.slide.has-chapter-bar .colloquium-slide-meta,
+.slide.has-chapter-bar .colloquium-overflow-warn {
+    bottom: calc(40px + var(--colloquium-chapter-bar-offset));
+}
+
+.slide.img-tall-right.has-chapter-bar .colloquium-grid > .col:last-child > figure.colloquium-figure:first-child:last-child {
+    bottom: calc(42px + var(--colloquium-chapter-bar-offset));
+}
+
+.colloquium-chapter-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--colloquium-chapter-bar-height);
+    display: flex;
+    gap: 6px;
+    padding: 0 24px 8px;
+    text-align: left;
+    z-index: 3;
+    user-select: none;
+}
+
+.slide a.colloquium-chapter-bar-item {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    font-family: var(--colloquium-font-body);
+    font-size: 11px;
+    line-height: 1.2;
+    color: var(--colloquium-muted);
+    border-bottom: none;
+}
+
+.slide a.colloquium-chapter-bar-item::after {
+    content: "";
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+        to right,
+        var(--colloquium-progress-fill) var(--chapter-progress, 0%),
+        var(--colloquium-progress-bg) var(--chapter-progress, 0%)
+    );
+}
+
+.slide a.colloquium-chapter-bar-item.done {
+    color: var(--colloquium-text);
+}
+
+.slide a.colloquium-chapter-bar-item.current {
+    color: var(--colloquium-heading);
+    font-weight: 600;
+}
+
+.slide a.colloquium-chapter-bar-item:hover {
+    color: var(--colloquium-accent);
+}
+
+.colloquium-chapter-bar--bars {
+    height: auto;
+    padding-bottom: 6px;
+}
+
+/* progress: chapters — whole-chapter states: finished tracks are dimmed,
+   the current one is solid with a bold label, upcoming ones stay empty */
+.slide .colloquium-chapter-bar--chapters a.colloquium-chapter-bar-item.done::after {
+    opacity: 0.45;
+}
+
+.slide--section-break .colloquium-chapter-bar--chapters a.colloquium-chapter-bar-item.done::after {
+    opacity: 0.6;
+}
+
+.slide .colloquium-chapter-bar--chapters a.colloquium-chapter-bar-item.upcoming {
+    opacity: 0.7;
+}
+
+/* Keep a usable click target above the thin track */
+.slide .colloquium-chapter-bar--bars a.colloquium-chapter-bar-item {
+    padding-top: 6px;
+}
+
+.colloquium-chapter-bar-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Section breaks sit on the accent color, so the bar switches to white */
+.slide--section-break a.colloquium-chapter-bar-item,
+.slide--section-break a.colloquium-chapter-bar-item.done {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.slide--section-break a.colloquium-chapter-bar-item.current,
+.slide--section-break a.colloquium-chapter-bar-item:hover {
+    color: #ffffff;
+}
+
+.slide--section-break a.colloquium-chapter-bar-item::after {
+    background: linear-gradient(
+        to right,
+        #ffffff var(--chapter-progress, 0%),
+        rgba(255, 255, 255, 0.3) var(--chapter-progress, 0%)
+    );
+}
+
+/* The bar already shows progress, so drop the window-edge progress line */
+.colloquium-has-chapter-bar .colloquium-progress {
+    display: none;
+}
+
+/* ===== Table of Contents (```toc block) ===== */
+.colloquium-toc {
+    margin: 0.4em 0;
+    padding-left: 1.4em;
+}
+
+ul.colloquium-toc {
+    list-style: none;
+    padding-left: 0;
+}
+
+.colloquium-toc-item {
+    margin: 0.35em 0;
+}
+
+.slide .colloquium-toc a {
+    color: inherit;
+    border-bottom: none;
+}
+
+.slide .colloquium-toc a:hover {
+    color: var(--colloquium-accent);
+}
+
+/* Inside a chapter, the TOC acts as an agenda: highlight the current chapter */
+.colloquium-toc--has-current .colloquium-toc-item,
+.colloquium-toc--has-current .colloquium-toc-item::marker {
+    color: var(--colloquium-muted);
+}
+
+.colloquium-toc--has-current .colloquium-toc-item.current,
+.colloquium-toc--has-current .colloquium-toc-item.current::marker {
+    color: var(--colloquium-accent);
+    font-weight: 600;
+}
+
+.slide--section-break .colloquium-toc--has-current .colloquium-toc-item,
+.slide--section-break .colloquium-toc--has-current .colloquium-toc-item::marker {
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.slide--section-break .colloquium-toc--has-current .colloquium-toc-item.current,
+.slide--section-break .colloquium-toc--has-current .colloquium-toc-item.current::marker {
+    color: #ffffff;
+}
+
+/* ===== Picker Trigger ===== */
+.colloquium-picker-trigger {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 155;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--colloquium-heading);
+    font-family: var(--colloquium-font-body);
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.colloquium-picker-trigger:hover {
+    background: #fff;
+}
+
+.colloquium-picker-trigger-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--colloquium-muted);
+}
+
+.colloquium-picker-trigger-count {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--colloquium-accent);
+}
+
+body.colloquium-embedded .colloquium-picker-trigger {
+    display: none !important;
+}
+
+/* ===== Present Button ===== */
+.colloquium-present {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 150;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 50%;
+    background: var(--colloquium-accent);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+body:hover .colloquium-present {
+    opacity: 0.7;
+}
+
+.colloquium-present:hover {
+    opacity: 1 !important;
+}
+
+/* Hide when already fullscreen */
+:fullscreen .colloquium-present {
+    display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .colloquium-present {
+        display: none !important;
+    }
+
+    .colloquium-picker-trigger {
+        display: flex;
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(12px, env(safe-area-inset-bottom));
+        min-height: 52px;
+        padding: 12px 16px;
+        gap: 12px;
+        background: rgba(255, 255, 255, 0.96);
+        box-shadow: 0 6px 24px rgba(0,0,0,0.22);
+    }
+
+    .colloquium-picker-trigger-label {
+        font-size: 12px;
+    }
+
+    .colloquium-picker-trigger-count {
+        font-size: 16px;
+    }
+
+    .colloquium-picker {
+        right: 12px;
+        left: 12px;
+        bottom: 76px;
+        width: auto;
+        max-height: min(72vh, 560px);
+    }
+}
+
+/* ===== Overflow Warning ===== */
+.colloquium-overflow-warn {
+    position: absolute;
+    bottom: 40px;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: repeating-linear-gradient(
+        90deg, #e94560 0, #e94560 8px, transparent 8px, transparent 16px
+    );
+    opacity: 0.8;
+    pointer-events: none;
+}
+
+:fullscreen .colloquium-overflow-warn {
+    display: none;
+}
+
+/* ===== Progress Bar ===== */
+.colloquium-progress {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--colloquium-progress-bg);
+    z-index: 100;
+}
+
+.colloquium-progress-bar {
+    height: 100%;
+    background: var(--colloquium-progress-fill);
+    transition: width 0.3s ease;
+}
+
+/* ===== Conversation Bubbles ===== */
+.colloquium-conversation {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+    width: 100%;
+}
+
+.colloquium-message {
+    max-width: 80%;
+    border-radius: 12px;
+    padding: 0.5em 0.8em;
+}
+
+.colloquium-message--user {
+    align-self: flex-end;
+    background: var(--colloquium-accent);
+    color: #ffffff;
+}
+
+.colloquium-message--assistant {
+    align-self: flex-start;
+    background: var(--colloquium-code-bg);
+    color: var(--colloquium-text);
+}
+
+.colloquium-message--system {
+    align-self: center;
+    border: 1px solid var(--colloquium-border);
+    background: transparent;
+    color: var(--colloquium-muted);
+    font-style: italic;
+    font-size: 0.85em;
+    max-width: 90%;
+}
+
+.colloquium-message-role {
+    font-size: 0.65em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.15em;
+    opacity: 0.75;
+}
+
+.colloquium-message--user .colloquium-message-role {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.colloquium-message-role-name {
+    display: inline;
+}
+
+.colloquium-message-model {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 500;
+    opacity: 0.9;
+}
+
+.colloquium-message-content p {
+    margin: 0 0 0.3em;
+    white-space: pre-line;
+}
+
+.colloquium-message-content p:last-child {
+    margin-bottom: 0;
+}
+
+.colloquium-message-content li {
+    white-space: pre-line;
+}
+
+.colloquium-message-content code {
+    font-size: 0.85em;
+}
+
+.colloquium-message--user .colloquium-message-content code {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* ===== Built With Badge ===== */
+.slide a.colloquium-builtwith {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75em;
+    max-width: 100%;
+    padding: 0.55em 0.8em;
+    border: 1px solid color-mix(in srgb, var(--colloquium-border) 75%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--colloquium-code-bg) 75%, white 25%);
+    color: var(--colloquium-text);
+    text-decoration: none;
+    line-height: 1.1;
+}
+
+.slide a.colloquium-builtwith:hover {
+    border-color: color-mix(in srgb, var(--colloquium-accent) 55%, var(--colloquium-border) 45%);
+    color: var(--colloquium-heading);
+}
+
+.colloquium-builtwith-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15em;
+    height: 1.15em;
+    flex: 0 0 auto;
+}
+
+.colloquium-builtwith-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.colloquium-builtwith-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.05em;
+}
+
+.colloquium-builtwith-label {
+    font-size: 0.6em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--colloquium-muted);
+}
+
+.colloquium-builtwith-repo {
+    font-size: 0.82em;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.colloquium-builtwith-stars {
+    font-size: 0.72em;
+    color: var(--colloquium-muted);
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+/* ===== Citations ===== */
+.slide a.colloquium-cite {
+    color: var(--colloquium-accent);
+    text-decoration: none;
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+
+.slide a.colloquium-cite:hover {
+    text-decoration: underline;
+}
+
+.colloquium-footnote-ref {
+    font-size: 0.65em;
+    line-height: 0;
+    vertical-align: super;
+}
+
+.slide .colloquium-footnote-ref a {
+    color: var(--colloquium-accent);
+    text-decoration: none;
+}
+
+.slide .colloquium-footnote-ref a:hover {
+    text-decoration: underline;
+}
+
+.colloquium-cite-missing {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+/* ===== Per-Slide Footnote Area ===== */
+.colloquium-slide-meta {
+    position: absolute;
+    bottom: 40px;
+    font-size: 12px;
+    color: var(--colloquium-muted);
+    max-width: 40%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+    z-index: 4;
+}
+
+.colloquium-slide-meta--left {
+    left: 24px;
+    align-items: flex-start;
+    text-align: left;
+}
+
+.colloquium-slide-meta--right {
+    right: 24px;
+    align-items: flex-end;
+    text-align: right;
+}
+
+.colloquium-slide-cite,
+.colloquium-slide-footnote {
+    max-width: 100%;
+}
+
+.colloquium-slide-cite {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.colloquium-slide-cite a.colloquium-cite {
+    font-size: inherit;
+    color: var(--colloquium-accent);
+}
+
+.colloquium-slide-cite a.colloquium-cite:hover {
+    color: var(--colloquium-heading);
+}
+
+.colloquium-slide-footnote {
+    line-height: 1.35;
+}
+
+.colloquium-slide-footnote-item + .colloquium-slide-footnote-item {
+    margin-top: 0.15em;
+}
+
+.colloquium-slide-footnote-label {
+    font-weight: 600;
+}
+
+.colloquium-slide-footnote-text {
+    display: inline;
+}
+
+.colloquium-slide-footnote-text .colloquium-cite {
+    white-space: normal;
+}
+
+.colloquium-slide-footnote > :first-child {
+    margin-top: 0;
+}
+
+.colloquium-slide-footnote > :last-child {
+    margin-bottom: 0;
+}
+
+.colloquium-slide-meta--right .colloquium-slide-footnote ul,
+.colloquium-slide-meta--right .colloquium-slide-footnote ol {
+    padding-right: 1.2em;
+    padding-left: 0;
+    list-style-position: inside;
+}
+
+/* ===== References Slide ===== */
+.colloquium-references-slide {
+}
+
+.colloquium-reference {
+    padding-left: 2em;
+    text-indent: -2em;
+    margin-bottom: 0.6em;
+    font-size: 0.75em;
+    line-height: 1.5;
+}
+
+.colloquium-ref-url {
+    color: var(--colloquium-muted);
+    font-size: 0.9em;
+    text-decoration: none;
+}
+
+.colloquium-ref-url:hover {
+    color: var(--colloquium-accent);
+    text-decoration: underline;
+}
+
+/* ===== Print / PDF Styles ===== */
+@page {
+    size: 13.333in 7.5in;  /* 16:9 widescreen at 96 CSS px/in => 1280x720 */
+    margin: 0;
+}
+
+@media print {
+    html, body {
+        width: 13.333in;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+        margin: 0;
+        padding: 0;
+    }
+
+    .colloquium-deck {
+        position: static;
+        transform: none !important;
+        width: auto;
+        height: auto;
+        background: none;
+    }
+
+    .slide {
+        display: flex !important;
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        page-break-after: always;
+        page-break-inside: avoid;
+        break-after: page;
+        break-inside: avoid;
+        margin: 0;
+        font-size: 24px;
+        overflow: visible;
+    }
+
+    .slide:last-child {
+        page-break-after: auto;
+    }
+
+    /* Display equations can be clipped inside printed columns even when the
+       right side of the slide has free space available. */
+    .slide .katex-display {
+        overflow: visible !important;
+    }
+
+    /* Hidden slides never get the runtime figure fit pass, so printed grid
+       figures need an explicit container-sized fallback. (Row figures are
+       excluded: they get the row-fraction cap below instead. img-overflow
+       slides opted into a deliberate bleed, so no print cap applies.) */
+    .slide:not(.img-overflow) .slide-content > figure.colloquium-figure:first-child:last-child,
+    .slide:not(.img-overflow) .slide-content.colloquium-grid > .col > figure.colloquium-figure:first-child:last-child {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .slide:not(.img-overflow) .slide-content > figure.colloquium-figure:first-child:last-child > img,
+    .slide:not(.img-overflow) .slide-content.colloquium-grid > .col > figure.colloquium-figure:first-child:last-child > img {
+        width: 100% !important;
+        height: auto !important;
+        max-width: 100% !important;
+        max-height: calc(720px - var(--colloquium-slide-padding) * 2 - 100px) !important;
+    }
+
+    /* Row images: cap to the row's height share of the slide. On screen the
+       runtime fit pass sizes these, but printed slides never run it, and an
+       image taller than its row overflows the fixed-height slide -- Chromium's
+       print fragmentation then silently moves the whole image onto the next
+       PDF page. --colloquium-print-row-frac is emitted on each row at build
+       time; 96px approximates the title block. */
+    .slide:not(.img-overflow) .colloquium-row img {
+        width: auto !important;
+        height: auto !important;
+        max-width: 100% !important;
+        max-height: calc(
+            (720px - var(--colloquium-slide-padding) * 2 - 96px)
+            * var(--colloquium-print-row-frac, 1)
+        ) !important;
+    }
+
+    /* Leave room for the caption under captioned row figures. */
+    .slide:not(.img-overflow) .colloquium-row figure.colloquium-figure:has(> figcaption) > img {
+        max-height: calc(
+            (720px - var(--colloquium-slide-padding) * 2 - 96px)
+            * var(--colloquium-print-row-frac, 1) - 48px
+        ) !important;
+    }
+
+    /* Printed slides are not .active, so re-apply layout/utility rules without that gate. */
+    .slide--title,
+    .slide--title-left,
+    .slide--title-banner,
+    .slide--section-break {
+        display: flex !important;
+    }
+
+    .slide--title-sidebar {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        column-gap: 56px;
+        align-content: center;
+        align-items: start;
+    }
+
+    .slide--title-sidebar.valign-top {
+        align-content: start;
+    }
+
+    .slide--title-sidebar.valign-center {
+        align-content: center;
+    }
+
+    .slide--title-sidebar.valign-bottom {
+        align-content: end;
+    }
+
+    .title-top { justify-content: flex-start; }
+    .title-center { justify-content: center; }
+    .title-center > h1, .title-center > h2 { text-align: center; }
+
+    .align-left { text-align: left; }
+    .align-center { text-align: center; }
+    .align-right { text-align: right; }
+
+    .align-center .slide-content > img,
+    .align-center .slide-content > p > img {
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .align-left .slide-content > img,
+    .align-left .slide-content > p > img {
+        display: block;
+        margin-right: auto;
+    }
+
+    .align-right .slide-content > img,
+    .align-right .slide-content > p > img {
+        display: block;
+        margin-left: auto;
+    }
+
+    .valign-top { justify-content: flex-start; }
+    .valign-center { justify-content: center; }
+    .valign-bottom { justify-content: flex-end; }
+
+    .size-small { font-size: 20px; }
+    .size-normal { font-size: 24px; }
+    .size-large { font-size: 28px; }
+
+    /* img-tall-right: printed slides are forced to flex above, so restore
+       the slide-level grid that places the last column at full height. */
+    .slide.img-tall-right { display: grid !important; }
+    /* Its last column spans beside the title, so the figure may use the full
+       content height instead of the generic grid-figure print cap. */
+    .slide.img-tall-right:not(.img-overflow) .slide-content.colloquium-grid > .col:last-child > figure.colloquium-figure:first-child:last-child > img {
+        max-height: calc(720px - var(--colloquium-slide-padding) * 2 - 48px) !important;
+    }
+
+    .colloquium-progress,
+    .colloquium-picker-overlay,
+    .colloquium-present,
+    .colloquium-picker-trigger,
+    .colloquium-overflow-warn,
+    .colloquium-zoom-overlay,
+    .colloquium-zoom-image {
+        display: none !important;
+    }
+
+    .colloquium-zoom-source {
+        visibility: visible !important;
+    }
+
+    .colloquium-counter {
+        cursor: default;
+    }
+
+    a {
+        color: inherit !important;
+        text-decoration: underline;
+    }
+
+    /* Content links keep their screen color in print so readers can see
+       which text is a URL; chrome/footer links stay muted via inherit. */
+    .slide a {
+        color: var(--colloquium-link) !important;
+    }
+
+    /* Never ask Chromium to snapshot a remote frame into the PDF. Depending on
+       the site's headers and load timing, that produces a blank or partial
+       frame. Preserve the live iframe in HTML and print a stable linked card. */
+    .colloquium-iframe {
+        display: none !important;
+    }
+
+    .colloquium-iframe-print-snapshot {
+        display: block !important;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--colloquium-border);
+        border-radius: 6px;
+    }
+
+    /* A captured snapshot supersedes the linked card. */
+    .colloquium-iframe-print-snapshot + .colloquium-iframe-print-fallback {
+        display: none !important;
+    }
+
+    .colloquium-iframe-print-fallback {
+        display: flex !important;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        width: 100%;
+        padding: 1em 1.25em;
+        border: 2px solid var(--colloquium-border);
+        border-left: 8px solid var(--colloquium-accent);
+        border-radius: 10px;
+        background: var(--colloquium-bg);
+        text-align: left;
+    }
+
+    /* The live iframe reserves layout height on screen; in print the compact
+       card replaces it, so drop the container's reserved min-height too. */
+    .colloquium-iframe-container {
+        min-height: 0 !important;
+        height: auto !important;
+    }
+
+    .colloquium-iframe-print-title {
+        margin-bottom: 0.55em;
+        color: var(--colloquium-heading);
+        font-family: var(--colloquium-font-heading);
+        font-size: 1.15em;
+        line-height: 1.25;
+    }
+
+    .slide a.colloquium-iframe-print-link {
+        color: var(--colloquium-link) !important;
+        font-size: 0.8em;
+        overflow-wrap: anywhere;
+    }
+
+    .slide a.colloquium-cite,
+    .colloquium-slide-cite a.colloquium-cite,
+    .slide a.colloquium-ref-url {
+        color: var(--colloquium-accent) !important;
+    }
+
+    /* Swap chart canvases for static images */
+    .colloquium-chart-container canvas {
+        display: none !important;
+    }
+
+    .colloquium-chart-print {
+        display: block !important;
+    }
+
+    /* Show all fragments in print */
+    .fragment[data-fragment-index] {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        transition: none !important;
+    }
+}
+
+/* ===== Toast (transient confirmation, e.g. "Copied slide markdown") ===== */
+.colloquium-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    z-index: 1000;
+    padding: 8px 16px;
+    border-radius: 6px;
+    background: rgba(20, 20, 20, 0.92);
+    color: #fff;
+    font-size: 14px;
+    font-family: var(--colloquium-font-body, sans-serif);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.colloquium-toast.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* ===== Capture mode — hide UI chrome for headless screenshots ===== */
+.colloquium-capture .colloquium-present,
+.colloquium-capture .colloquium-progress,
+.colloquium-capture .colloquium-overflow-warn,
+.colloquium-capture .colloquium-picker-trigger,
+.colloquium-capture .colloquium-picker-overlay,
+.colloquium-capture .colloquium-toast {
+    display: none !important;
+}
+
+/* Show all fragments in capture mode */
+.colloquium-capture .fragment[data-fragment-index] {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transition: none !important;
+}
+
+/* Image zoom (frontmatter `image_zoom: true`) */
+.colloquium-image-zoom .slide img.colloquium-zoom-hover {
+    cursor: zoom-in;
+}
+
+.colloquium-zoom-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    background: var(--colloquium-bg);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    cursor: zoom-out;
+}
+
+.colloquium-zoom-overlay.open {
+    opacity: 0.97;
+}
+
+.colloquium-zoom-image {
+    position: fixed;
+    z-index: 1101;
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    transform-origin: center center;
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0.2, 1);
+    cursor: zoom-out;
+}
+
+.colloquium-zoom-source {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .colloquium-zoom-overlay,
+    .colloquium-zoom-image {
+        transition: none;
+    }
+}
+
+:root {
+    --colloquium-font-heading: "Source Sans 3", sans-serif;
+    --colloquium-font-body: "Source Sans 3", sans-serif;
+}
+/* Plain styles for final_talk.md. */
+:root {
+  --colloquium-bg: #ffffff;
+  --colloquium-accent: #222222;
+  --colloquium-progress-fill: #999999;
+}
+
+.slide h2 { color: #111; font-weight: 600; }
+.slide--section-break h2 { color: #fff; }
+.slide ul { margin-top: 0.4em; }
+.slide li { margin: 0.45em 0; }
+.note { color: #555; font-size: 0.8em; margin-top: 1.2em; }
+
+/* Simple box-and-arrow diagrams */
+.flow { display: flex; align-items: center; gap: 12px; margin: 10px 0 34px; font-size: 0.82em; }
+.flow .box { border: 1.5px solid #333; padding: 10px 14px; text-align: center; line-height: 1.25; background: #fff; }
+.flow .box small { display: block; color: #555; font-size: 0.85em; }
+.flow .gone { color: #999; border-color: #bbb; border-style: dashed; text-decoration: line-through; }
+.flow .arrow { color: #333; }
+.flow .split { display: flex; flex-direction: column; gap: 8px; }
+.flow-title { font-weight: 600; font-size: 0.9em; margin-bottom: 2px; }
+
+/* Booktabs-style tables */
+.slide table { border-collapse: collapse; margin-top: 0.6em; font-size: 0.85em; }
+.slide th, .slide td { padding: 8px 20px; border: none; background: none; }
+.slide thead th { border-top: 2px solid #111; border-bottom: 1px solid #111; font-weight: 600; }
+.slide tbody tr:last-child td { border-bottom: 2px solid #111; }
+.slide tbody tr:nth-child(even) td { background: none; }
+.slide td:not(:first-child), .slide th:not(:first-child) { text-align: right; }
+.slide tr.hl td { font-weight: 600; }
+.slide table { width: auto !important; }
+.slide { font-size: 26px; }
+
+</style>
+</head>
+<body>
+<div class="colloquium-deck">
+<section class="slide slide--title active" data-index="0" data-colloquium-md="PCEtLSBsYXlvdXQ6IHRpdGxlIC0tPgoKIyBJcyBhbiBFeHBlbnNpdmUgQWdlbnQgQWx3YXlzIHRoZSBXYXkgdG8gR28/CgpDaGVhcCB0eXBlZCBkZWNpc2lvbnMgaW4gdGhlIGxvb3Agb2Ygc3Ryb25nIGFnZW50cwoKS3Jpc3RqYW4gRGFndXIgRWdpbHNzb24sIMOTbWFyIEluZ2kgSGFsbGTDs3Jzc29uLCBSYW1pIFJhdGwgTXJhZAoKPCEtLSBub3RlczogSGksIHdlJ3JlIEtyaXN0amFuLCDDk21hciBhbmQgUmFtaS4gV2UgYXNrZWQgd2hldGhlciB5b3UgYWx3YXlzIG5lZWQgYW4gZXhwZW5zaXZlIGFnZW50LCBvciB3aGV0aGVyIGEgY2hlYXAgbW9kZWwgY2FuIG1ha2Ugc29tZSBvZiBpdHMgZGVjaXNpb25zLiAtLT4=">
+<h1>Is an Expensive Agent Always the Way to Go?</h1>
+<div class="slide-content"><p>Cheap typed decisions in the loop of strong agents</p>
+<p>Kristjan Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad</p>
+</div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">1</span></div></div>
+</section>
+
+<section class="slide slide--content" data-index="1" data-colloquium-md="IyMgTW90aXZhdGlvbgoKLSBBZ2VudHMgc2VuZCBhbG1vc3QgZXZlcnkgZGVjaXNpb24gdG8gYSBmcm9udGllciBtb2RlbCwgaW5jbHVkaW5nIHJvdXRpbmUgb25lcwogIC0gd2hpY2ggZmlsZSB0byBvcGVuLCB3aGljaCBpbnRlbnQgYSBxdWVyeSBiZWxvbmdzIHRvCi0gSmV2IHJldHVybnMgYSBwcm9iYWJpbGl0eSBmb3IgZWFjaCBhbnN3ZXIgYXQgYSBmcmFjdGlvbiBvZiB0aGUgY29zdAotIENhbiBKZXYgdGFrZSB0aGUgcm91dGluZSBkZWNpc2lvbnMgYW5kIHBhc3MgdGhlIHJlc3QgdG8gdGhlIGFnZW50IHdpdGhvdXQgbG9zaW5nIGFjY3VyYWN5PwoKPCEtLSBub3RlczogQWdlbnRzIHNlbmQgYWxtb3N0IGV2ZXJ5IGRlY2lzaW9uIHRvIGEgZnJvbnRpZXIgbW9kZWwsIGV2ZW4gc2ltcGxlIG9uZXMgbGlrZSB3aGljaCBmaWxlIHRvIG9wZW4gb3Igd2hpY2ggaW50ZW50IGEgcXVlcnkgYmVsb25ncyB0by4gSmV2IGlzIGEgdHlwZWQgZGVjaXNpb24gbW9kZWw6IGl0IHJldHVybnMgYSB3ZWxsIGNhbGlicmF0ZWQgcHJvYmFiaWxpdHkgZm9yIGVhY2ggYW5zd2VyIGF0IGEgZnJhY3Rpb24gb2YgdGhlIGNvc3QuIElmIEpldiBtYWtlcyB0aGUgcm91dGluZSBkZWNpc2lvbnMgYW5kIHRoZSBhZ2VudCBoYW5kbGVzIHRoZSByZXN0LCBkbyB3ZSBzYXZlIG9uIGNvc3QgYW5kIHRpbWUgd2l0aG91dCBsb3NpbmcgYWNjdXJhY3k/IC0tPg==">
+<h2>Motivation</h2>
+<div class="slide-content"><ul>
+<li>Agents send almost every decision to a frontier model, including routine ones
+<ul>
+<li>which file to open, which intent a query belongs to</li>
+</ul>
+</li>
+<li>Jev returns a probability for each answer at a fraction of the cost</li>
+<li>Can Jev take the routine decisions and pass the rest to the agent without losing accuracy?</li>
+</ul>
+</div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">2</span></div></div>
+</section>
+
+<section class="slide slide--content" data-index="2" data-colloquium-md="IyMgU2V0dXAKCjxkaXYgY2xhc3M9ImZsb3ctdGl0bGUiPkNvZGluZyBhZ2VudCAoU1dFLWJlbmNoIFZlcmlmaWVkLCBPcGVuQ29kZSk8L2Rpdj4KPGRpdiBjbGFzcz0iZmxvdyI+PGRpdiBjbGFzcz0iYm94Ij5Jc3N1ZTwvZGl2PjxkaXYgY2xhc3M9ImFycm93Ij7ihpI8L2Rpdj48ZGl2IGNsYXNzPSJib3ggZ29uZSI+RXhwbG9yZXIgc3ViLWFnZW50PHNtYWxsPihzZWNvbmQgU29sIGFnZW50KTwvc21hbGw+PC9kaXY+PGRpdiBjbGFzcz0iYXJyb3ciPuKGkjwvZGl2PjxkaXYgY2xhc3M9ImJveCI+Qk0yNTxzbWFsbD4xMiBmaWxlczwvc21hbGw+PC9kaXY+PGRpdiBjbGFzcz0iYXJyb3ciPuKGkjwvZGl2PjxkaXYgY2xhc3M9ImJveCI+SmV2PHNtYWxsPnNjb3JlcyBlYWNoIGZpbGU8L3NtYWxsPjwvZGl2PjxkaXYgY2xhc3M9ImFycm93Ij7ihpI8L2Rpdj48ZGl2IGNsYXNzPSJib3giPldyaXRlcjxzbWFsbD50b3AgMyBmaWxlcywgcGF0Y2gsIHRlc3RzPC9zbWFsbD48L2Rpdj48L2Rpdj4KCjxkaXYgY2xhc3M9ImZsb3ctdGl0bGUiPkludGVudCBjbGFzc2lmaWNhdGlvbiAoQkFOS0lORzc3LCBDTElOQzE1MCk8L2Rpdj4KPGRpdiBjbGFzcz0iZmxvdyI+PGRpdiBjbGFzcz0iYm94Ij5RdWVyeTwvZGl2PjxkaXYgY2xhc3M9ImFycm93Ij7ihpI8L2Rpdj48ZGl2IGNsYXNzPSJib3giPkpldjxzbWFsbD5sYWJlbCBmcm9tIGZ1bGwgY2F0YWxvZzwvc21hbGw+PC9kaXY+PGRpdiBjbGFzcz0iYXJyb3ciPuKGkjwvZGl2PjxkaXYgY2xhc3M9InNwbGl0Ij48ZGl2IGNsYXNzPSJib3giPnAg4omlIDAuOTY6IHVzZSBKZXYncyBsYWJlbDwvZGl2PjxkaXYgY2xhc3M9ImJveCI+b3RoZXJ3aXNlOiByZXRyaWV2YWwgYWdlbnQ8L2Rpdj48L2Rpdj48L2Rpdj4KCjwhLS0gbm90ZXM6IFdlIHRyaWVkIHR3byBwbGFjZXMuIEluIHRoZSBjb2RpbmcgYWdlbnQsIHRoZSB3cml0ZXIgbm9ybWFsbHkgYXNrcyBhbiBleHBsb3JlciBzdWItYWdlbnQsIGEgc2Vjb25kIFNvbCBhZ2VudCwgdG8gZmluZCBmaWxlcy4gV2UgcmVwbGFjZSBvbmx5IHRoYXQgc3RlcDogQk0yNSByZXRyaWV2ZXMgdHdlbHZlIGZpbGVzLCBKZXYgc2NvcmVzIHRoZW0gaW4gb25lIGNhbGwsIGFuZCB0aGUgd3JpdGVyIGdldHMgdGhlIHRvcCB0aHJlZS4gSW4gaW50ZW50IGNsYXNzaWZpY2F0aW9uLCBKZXYgcGlja3MgYSBsYWJlbCwgYW5kIGlmIGl0cyBwcm9iYWJpbGl0eSBpcyBiZWxvdyAwLjk2IHRoZSBxdWVyeSBnb2VzIHRvIGEgcmV0cmlldmFsIGFnZW50LiAtLT4=">
+<h2>Setup</h2>
+<div class="slide-content"><div class="flow-title">Coding agent (SWE-bench Verified, OpenCode)</div>
+<div class="flow"><div class="box">Issue</div><div class="arrow">→</div><div class="box gone">Explorer sub-agent<small>(second Sol agent)</small></div><div class="arrow">→</div><div class="box">BM25<small>12 files</small></div><div class="arrow">→</div><div class="box">Jev<small>scores each file</small></div><div class="arrow">→</div><div class="box">Writer<small>top 3 files, patch, tests</small></div></div>
+<div class="flow-title">Intent classification (BANKING77, CLINC150)</div>
+<div class="flow"><div class="box">Query</div><div class="arrow">→</div><div class="box">Jev<small>label from full catalog</small></div><div class="arrow">→</div><div class="split"><div class="box">p ≥ 0.96: use Jev's label</div><div class="box">otherwise: retrieval agent</div></div></div></div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">3</span></div></div>
+</section>
+
+<section class="slide slide--content" data-index="3" data-colloquium-md="IyMgRXZhbHVhdGlvbgoKLSBQYWlyZWQ6IGFsbCBhcm1zIG9uIHRoZSBzYW1lIDEwMCBTV0UtYmVuY2ggVmVyaWZpZWQgdGFza3MgYW5kIGZ1bGwgaW50ZW50IHRlc3Qgc2V0cwotIFRhc2tzLCBwcm9tcHRzIGFuZCB0aGUgMC45NiB0aHJlc2hvbGQgZnJvemVuIGJlZm9yZSBjb2xsZWN0aW9uCi0gVGhyZXNob2xkIHNldCBvbiBCQU5LSU5HNzcgZGV2LCBjZXJ0aWZpZWQgb24gYSBoZWxkLW91dCBzcGxpdCwgcmV1c2VkIG9uIENMSU5DMTUwCi0gQ29udHJvbHM6IEJNMjUgb25seSwgb3JhY2xlIGZpbGVzLCB3cml0ZXIgcmVzdHJpY3RlZCB0byB0aGUgY2hvc2VuIGZpbGVzCi0gVHdvIGFnZW50IG1vZGVscyAoR1BULTYuMSBTb2wsIEdQVC02IEx1bmEpLCBleGFjdCBNY05lbWFyIHRlc3RzCgo8IS0tIG5vdGVzOiBFdmVyeSBjb21wYXJpc29uIGlzIHBhaXJlZCBvbiB0aGUgc2FtZSAxMDAgU1dFLWJlbmNoIFZlcmlmaWVkIHRhc2tzIGFuZCBmdWxsIHRlc3Qgc2V0cywgd2l0aCBwcm9tcHRzIGFuZCB0aGUgdGhyZXNob2xkIGZyb3plbiBiZWZvcmUgY29sbGVjdGlvbi4gRm9yIGNvZGluZyB3ZSBhZGRlZCBCTTI1LW9ubHksIG9yYWNsZSBmaWxlcywgYW5kIGEgd3JpdGVyIHJlc3RyaWN0ZWQgdG8gdGhlIGNob3NlbiBmaWxlcywgYW5kIHdlIHJlcGVhdGVkIGV2ZXJ5dGhpbmcgd2l0aCBMdW5hLiAtLT4=">
+<h2>Evaluation</h2>
+<div class="slide-content"><ul>
+<li>Paired: all arms on the same 100 SWE-bench Verified tasks and full intent test sets</li>
+<li>Tasks, prompts and the 0.96 threshold frozen before collection</li>
+<li>Threshold set on BANKING77 dev, certified on a held-out split, reused on CLINC150</li>
+<li>Controls: BM25 only, oracle files, writer restricted to the chosen files</li>
+<li>Two agent models (GPT-6.1 Sol, GPT-6 Luna), exact McNemar tests</li>
+</ul>
+</div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">4</span></div></div>
+</section>
+
+<section class="slide slide--content img-align-center" data-index="4" data-colloquium-md="PCEtLSBjbGFzczogaW1nLWFsaWduLWNlbnRlciAtLT4KCiMjIFJlc3VsdHMgb3ZlcnZpZXcKCiFbXShmaWd1cmVzL2Nvc3Rfc3BlZWRfYWNjdXJhY3kucG5nKQoKPCEtLSBub3RlczogRWFjaCBhcnJvdyBnb2VzIGZyb20gYW4gYWdlbnQgYWxvbmUgdG8gdGhlIHNhbWUgYWdlbnQgd2l0aCBKZXYuIEV2ZXJ5IGFycm93IG1vdmVzIGxlZnQsIHNvIGl0J3MgY2hlYXBlciBhbmQgZmFzdGVyLCBhbmQgYWNjdXJhY3kgc3RheXMgYWJvdXQgdGhlIHNhbWUuIMOTbWFyIGhhcyB0aGUgY29kaW5nIHJlc3VsdHMuIC0tPg==">
+<h2>Results overview</h2>
+<div class="slide-content"><p><img src="figures/cost_speed_accuracy.png" alt="" /></p>
+</div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">5</span></div></div>
+</section>
+
+<section class="slide slide--content" data-index="5" data-colloquium-md="IyMgU1dFLWJlbmNoIFZlcmlmaWVkOiBub3JtYWwgd3JpdGVyCgp8IEZpbGUgc291cmNlIHwgU29sIHJlc29sdmVkIHwgU29sICQvdGFzayB8IEx1bmEgcmVzb2x2ZWQgfCBMdW5hICQvdGFzayB8CnwtLS18LS0tfC0tLXwtLS18LS0tfAp8IE5hdGl2ZSBleHBsb3JlciB8IDg0IHwgMC4wOTkgfCA2OSB8IDAuMDA4OCB8CnwgSmV2IHRvcCAzIHwgODUgfCAwLjA1NyB8IDY2IHwgMC4wMDU2IHwKfCBCTTI1IHRvcCAzIHwgODQgfCAwLjA2MCB8IDY4IHwgMC4wMDU1IHwKfCBPcmFjbGUgZmlsZXMgfCA4MyB8IDAuMDU0IHwgNjMgfCAwLjAwNTUgfAoKPHAgY2xhc3M9Im5vdGUiPk91dCBvZiAxMDAgdGFza3MuIEpldiB2cyBuYXRpdmU6IHAgPSAxLjAwIChTb2wpLCBwID0gMC41OCAoTHVuYSkuPC9wPgoKPCEtLSBub3RlczogV2l0aCBTb2wsIEpldiByZXNvbHZlZCA4NSB0YXNrcyBhZ2FpbnN0IDg0IGF0IDQyJSBsb3dlciBjb3N0LiBXaXRoIEx1bmEgaXQgd2FzIDY2IGFnYWluc3QgNjksIG5vdCBzaWduaWZpY2FudCwgYW5kIDM2JSBjaGVhcGVyLiBCdXQgcGxhaW4gQk0yNSBkaWQganVzdCBhcyB3ZWxsLiBUaGUgd3JpdGVyIGNhbiBzdGlsbCBzZWFyY2ggdGhlIHJlcG9zaXRvcnksIHNvIHRoZSBzYXZpbmcgY29tZXMgZnJvbSByZW1vdmluZyB0aGUgZXhwbG9yZXIsIG5vdCBmcm9tIEpldidzIGNob2ljZS4gLS0+">
+<h2>SWE-bench Verified: normal writer</h2>
+<div class="slide-content"><table>
+<thead>
+<tr>
+<th>File source</th>
+<th>Sol resolved</th>
+<th>Sol $/task</th>
+<th>Luna resolved</th>
+<th>Luna $/task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native explorer</td>
+<td>84</td>
+<td>0.099</td>
+<td>69</td>
+<td>0.0088</td>
+</tr>
+<tr>
+<td>Jev top 3</td>
+<td>85</td>
+<td>0.057</td>
+<td>66</td>
+<td>0.0056</td>
+</tr>
+<tr>
+<td>BM25 top 3</td>
+<td>84</td>
+<td>0.060</td>
+<td>68</td>
+<td>0.0055</td>
+</tr>
+<tr>
+<td>Oracle files</td>
+<td>83</td>
+<td>0.054</td>
+<td>63</td>
+<td>0.0055</td>
+</tr>
+</tbody>
+</table>
+<p class="note">Out of 100 tasks. Jev vs native: p = 1.00 (Sol), p = 0.58 (Luna).</p></div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">6</span></div></div>
+</section>
+
+<section class="slide slide--content" data-index="6" data-colloquium-md="IyMgU1dFLWJlbmNoIFZlcmlmaWVkOiByZXN0cmljdGVkIHdyaXRlcgoKV3JpdGVyIG1heSBvbmx5IG9wZW4gdGhlIHRocmVlIHNlbGVjdGVkIGZpbGVzCgp8IEZpbGUgc291cmNlIHwgQ29udGFpbnMgYSBmaXhlZCBmaWxlIHwgU29sIHJlc29sdmVkIHwgTHVuYSByZXNvbHZlZCB8CnwtLS18LS0tfC0tLXwtLS18CnwgQk0yNSB0b3AgMyB8IDYzJSB8IDU2IHwgNDAgfAp8IEpldiB0b3AgMyB8IDg1JSB8IDc2IHwgNTggfAp8IE9yYWNsZSBmaWxlcyB8IDEwMCUgfCA4NCB8IDY4IHwKCjxwIGNsYXNzPSJub3RlIj5KZXYgdnMgQk0yNTogcCAmbHQ7IDAuMDAxIGZvciBib3RoIG1vZGVscy48L3A+Cgo8IS0tIG5vdGVzOiBXaGVuIHRoZSB3cml0ZXIgY2FuIG9ubHkgb3BlbiB0aGUgdGhyZWUgY2hvc2VuIGZpbGVzLCB0aGUgY2hvaWNlIG1hdHRlcnMuIFdpdGggU29sLCBKZXYgcmVzb2x2ZWQgNzYgdGFza3MgYWdhaW5zdCA1NiBmb3IgQk0yNTogMjEgb25seSB3aXRoIEpldiwgb25lIG9ubHkgd2l0aCBCTTI1LiBMdW5hIHNob3dzIHRoZSBzYW1lLCA1OCBhZ2FpbnN0IDQwLiBUaGUgdHJ1ZSBmaWxlcyByZWFjaCA4NC4gLS0+">
+<h2>SWE-bench Verified: restricted writer</h2>
+<div class="slide-content"><p>Writer may only open the three selected files</p>
+<table>
+<thead>
+<tr>
+<th>File source</th>
+<th>Contains a fixed file</th>
+<th>Sol resolved</th>
+<th>Luna resolved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BM25 top 3</td>
+<td>63%</td>
+<td>56</td>
+<td>40</td>
+</tr>
+<tr>
+<td>Jev top 3</td>
+<td>85%</td>
+<td>76</td>
+<td>58</td>
+</tr>
+<tr>
+<td>Oracle files</td>
+<td>100%</td>
+<td>84</td>
+<td>68</td>
+</tr>
+</tbody>
+</table>
+<p class="note">Jev vs BM25: p &lt; 0.001 for both models.</p></div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">7</span></div></div>
+</section>
+
+<section class="slide slide--content" data-index="7" data-colloquium-md="IyMgRmlsZSByZXJhbmtpbmcgd2l0aG91dCBhbiBhZ2VudAoKQk0yNSB0b3AgNTAg4oaSIHJlb3JkZXIg4oaSIGlzIGEgY2hhbmdlZCBmaWxlIGluIHRoZSB0b3AgNT8gKGhpdEA1LCAlKQoKfCBEYXRhc2V0IHwgSXNzdWVzIHwgQk0yNSBvcmRlciB8IEpldiB8IEx1bmEgfCBTb2wgfAp8LS0tfC0tLXwtLS18LS0tfC0tLXwtLS18CnwgU1dFLWJlbmNoIHRlc3QgfCAyLDI5MiB8IDY3LjggfCA5Mi4wIHwgOTIuOCB8IOKAkyB8CnwgU1dFLWJlbmNoIExpdGUgfCAzMDAgfCA2Ny4wIHwgODguMyB8IDg5LjcgfCA5MC4zIHwKfCBMb2MtQmVuY2ggfCA1NTAgfCA2NC43IHwgODcuMSB8IDg4LjIgfCDigJMgfAoKPHAgY2xhc3M9Im5vdGUiPkNvc3QgcGVyIGNhbGw6IEpldiAkMC4wMDA4LCBMdW5hICQwLjAwMjMsIFNvbCAkMC4wNDQuIE1lZGlhbiBsYXRlbmN5OiAwLjQgcywgMi44IHMsIDcuMSBzLjwvcD4KCjwhLS0gbm90ZXM6IFRvIHRlc3QgdGhhdCBjaG9pY2UgYXQgc2NhbGUsIHdlIHJlcmFua2VkIEJNMjUncyB0b3AgZmlmdHkgZmlsZXMgb24gYWxsIDIsMjkyIFNXRS1iZW5jaCBpc3N1ZXMuIEpldiBwdXRzIGEgY2hhbmdlZCBmaWxlIGluIGl0cyB0b3AgZml2ZSA5MiUgb2YgdGhlIHRpbWUsIGFnYWluc3QgNjglIGZvciBCTTI1LiBMdW5hIGFuZCBTb2wgYXJlIG9uZSB0byB0d28gcG9pbnRzIGJldHRlciwgYXQgdGhyZWUgYW5kIGZpZnR5IHRpbWVzIEpldidzIGNvc3QuIFJhbWkgd2lsbCBjb3ZlciBpbnRlbnQuIC0tPg==">
+<h2>File reranking without an agent</h2>
+<div class="slide-content"><p>BM25 top 50 → reorder → is a changed file in the top 5? (hit@5, %)</p>
+<table>
+<thead>
+<tr>
+<th>Dataset</th>
+<th>Issues</th>
+<th>BM25 order</th>
+<th>Jev</th>
+<th>Luna</th>
+<th>Sol</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWE-bench test</td>
+<td>2,292</td>
+<td>67.8</td>
+<td>92.0</td>
+<td>92.8</td>
+<td>–</td>
+</tr>
+<tr>
+<td>SWE-bench Lite</td>
+<td>300</td>
+<td>67.0</td>
+<td>88.3</td>
+<td>89.7</td>
+<td>90.3</td>
+</tr>
+<tr>
+<td>Loc-Bench</td>
+<td>550</td>
+<td>64.7</td>
+<td>87.1</td>
+<td>88.2</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<p class="note">Cost per call: Jev $0.0008, Luna $0.0023, Sol $0.044. Median latency: 0.4 s, 2.8 s, 7.1 s.</p></div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">8</span></div></div>
+</section>
+
+<section class="slide slide--content img-align-center" data-index="8" data-colloquium-md="PCEtLSBjbGFzczogaW1nLWFsaWduLWNlbnRlciAtLT4KCiMjIEpldidzIGNvbmZpZGVuY2Ugb24gdGhlIGludGVudCB0ZXN0IHNldHMKCiFbXShmaWd1cmVzL2pldl9zY29yZXMucG5nKQoKPCEtLSBub3RlczogVGhpcyBpcyBob3cgY29uZmlkZW50IEpldiBpcyBvbiB0aGUgaW50ZW50IHRlc3Qgc2V0cy4gVGhlIGRhc2hlZCBsaW5lIGlzIG91ciAwLjk2IHRocmVzaG9sZC4gT24gQ0xJTkMxNTAsIDc3JSBvZiBxdWVyaWVzIGNsZWFyIGl0OyBCQU5LSU5HNzcgaGFzIGEgbG9uZ2VyIHRhaWwsIHNvIDYxJSBjbGVhciBpdCBhbmQgdGhlIHJlc3QgZ28gdG8gdGhlIGFnZW50LiAtLT4=">
+<h2>Jev’s confidence on the intent test sets</h2>
+<div class="slide-content"><p><img src="figures/jev_scores.png" alt="" /></p>
+</div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">9</span></div></div>
+</section>
+
+<section class="slide slide--content rows-38-62" data-index="9" data-colloquium-md="PCEtLSBjbGFzczogcm93cy0zOC02MiAtLT4KCiMjIEludGVudCBjbGFzc2lmaWNhdGlvbgoKfCBTb2wgZmFsbGJhY2sgfCBCQU5LSU5HNzcgfCBDTElOQzE1MCB8CnwtLS18LS0tfC0tLXwKfCBDb3N0IHJlZHVjdGlvbiB8IDU5JSB8IDc1JSB8CnwgQWNjdXJhY3kgY2hhbmdlIHwg4oiSMC42OCBwdHMgfCDiiJIwLjA3IHB0cyAobi5zLikgfAoKPT09CgohW10oZmlndXJlcy9qZXZfY292ZXJhZ2UucG5nKQoKPCEtLSBub3RlczogVGhlIGFuc3dlcnMgSmV2IGtlZXBzIGFyZSByaWdodCA5Ni43JSBhbmQgOTkuMSUgb2YgdGhlIHRpbWUuIFdpdGggU29sIGFzIHRoZSBmYWxsYmFjaywgY29zdCBmZWxsIDU5JSBvbiBCQU5LSU5HNzcgZm9yIGEgMC42OCBwb2ludCBhY2N1cmFjeSBkcm9wLCBhbmQgNzUlIG9uIENMSU5DMTUwIHdpdGggbm8gc2lnbmlmaWNhbnQgY2hhbmdlLiAtLT4=">
+<h2>Intent classification</h2>
+<div class="slide-content colloquium-rows" style="grid-template-rows: minmax(0, 38fr) minmax(0, 62fr);"><div class="colloquium-row" style="--colloquium-print-row-frac: 0.3800;"><table>
+<thead>
+<tr>
+<th>Sol fallback</th>
+<th>BANKING77</th>
+<th>CLINC150</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cost reduction</td>
+<td>59%</td>
+<td>75%</td>
+</tr>
+<tr>
+<td>Accuracy change</td>
+<td>−0.68 pts</td>
+<td>−0.07 pts (n.s.)</td>
+</tr>
+</tbody>
+</table>
+</div><div class="colloquium-row" style="--colloquium-print-row-frac: 0.6200;"><p><img src="figures/jev_coverage.png" alt="" /></p>
+</div></div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">10</span></div></div>
+</section>
+
+<section class="slide slide--content" data-index="10" data-colloquium-md="IyMgRml4ZWQgcmV0cmlldmFsIG9uIEJBTktJTkc3NyAoZXhwbG9yYXRvcnkpCgp8IFBvbGljeSB8IEFjY3VyYWN5IHwgJC9xdWVyeSB8IE1lZGlhbiBsYXRlbmN5IHwKfC0tLXwtLS18LS0tfC0tLXwKfCBBZGFwdGl2ZSBTb2wgYWdlbnQgfCA5My40JSB8IDAuMDEwOCB8IDUuNSBzIHwKfCBPbmUgU29sIGNhbGwgKyA4IHJldHJpZXZlZCBleGFtcGxlcyB8IDk0LjIlIHwgMC4wMDE0IHwgMS45IHMgfAp8IEpldiArIDggcmV0cmlldmVkIGV4YW1wbGVzIHwgOTEuMyUgfCAwLjAwMDIgfCAwLjQgcyB8Cgo8IS0tIG5vdGVzOiBJbiBhbiBleHBsb3JhdG9yeSBmb2xsb3ctdXAsIG9uZSBTb2wgY2FsbCB3aXRoIGVpZ2h0IHJldHJpZXZlZCBleGFtcGxlcyBtYXRjaGVkIHRoZSBmdWxsIGFnZW50J3MgYWNjdXJhY3kgYXQgYW4gZWlnaHRoIG9mIHRoZSBjb3N0LiAtLT4=">
+<h2>Fixed retrieval on BANKING77 (exploratory)</h2>
+<div class="slide-content"><table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>Accuracy</th>
+<th>$/query</th>
+<th>Median latency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adaptive Sol agent</td>
+<td>93.4%</td>
+<td>0.0108</td>
+<td>5.5 s</td>
+</tr>
+<tr>
+<td>One Sol call + 8 retrieved examples</td>
+<td>94.2%</td>
+<td>0.0014</td>
+<td>1.9 s</td>
+</tr>
+<tr>
+<td>Jev + 8 retrieved examples</td>
+<td>91.3%</td>
+<td>0.0002</td>
+<td>0.4 s</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">11</span></div></div>
+</section>
+
+<section class="slide slide--content" data-index="11" data-colloquium-md="IyMgU3VtbWFyeQoKLSBMYXJnZXN0IHNhdmluZ3Mgd2hlcmUgSmV2IHJlcGxhY2VkIGEgd2hvbGUgZ2VuZXJhdGl2ZSBzdGVwCi0gRmlsZSBjaG9pY2UgbWF0dGVyZWQgb25seSB3aGVuIHRoZSB3cml0ZXIgd2FzIHJlc3RyaWN0ZWQgdG8gaXQKLSBUaGUgMC45NiBnYXRlIHRyYW5zZmVycmVkIHRvIENMSU5DMTUwIGFuZCB0byBMdW5hCi0gTGltaXRhdGlvbnM6IGNlcnRpZmljYXRpb24gYm91bmQgNS4xNiUgKHRhcmdldCA1JSksIG9uZSByb2xsb3V0IHBlciB0YXNrLCBwdWJsaWMgYmVuY2htYXJrcwoKPCEtLSBub3RlczogVGhlIHNhdmluZ3Mgd2VyZSBsYXJnZXN0IHdoZW4gSmV2IHJlcGxhY2VkIGEgd2hvbGUgZ2VuZXJhdGl2ZSBzdGVwLiBJdHMgZmlsZSBjaG9pY2Ugb25seSBtYXR0ZXJlZCB3aGVuIHRoZSB3cml0ZXIgd2FzIGJvdW5kIHRvIGl0LCBhbmQgdGhlcmUgaXQgY2FtZSB3aXRoaW4gdHdvIHBvaW50cyBvZiBhbiBMTE0gcmVyYW5rZXIuIFRoZSAwLjk2IHRocmVzaG9sZCBjYXJyaWVkIG92ZXIgdG8gYSBuZXcgZGF0YXNldCBhbmQgZmFsbGJhY2sgbW9kZWwuIExpbWl0czogb3VyIGNlcnRpZmljYXRpb24gYm91bmQgd2FzIDUuMTYlLCBqdXN0IGFib3ZlIHRoZSA1JSB0YXJnZXQsIGFuZCB3ZSByYW4gb25lIHJvbGxvdXQgcGVyIHRhc2suIC0tPg==">
+<h2>Summary</h2>
+<div class="slide-content"><ul>
+<li>Largest savings where Jev replaced a whole generative step</li>
+<li>File choice mattered only when the writer was restricted to it</li>
+<li>The 0.96 gate transferred to CLINC150 and to Luna</li>
+<li>Limitations: certification bound 5.16% (target 5%), one rollout per task, public benchmarks</li>
+</ul>
+</div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">12</span></div></div>
+</section>
+
+<section class="slide slide--section-break" data-index="12" data-colloquium-md="PCEtLSBsYXlvdXQ6IHNlY3Rpb24tYnJlYWsgLS0+Cgo8IS0tIGNoYXB0ZXI6IG5vbmUgLS0+CgojIyBRdWVzdGlvbnM/CgpnaXRodWIuY29tL0tyaXN0amFuRGFndXIvQ1MzMjl6RmluYWxQcm9qZWN0Cgo8IS0tIG5vdGVzOiBUaGF0J3MgdGhlIHRhbGsuIE5leHQgd2UnbGwgc2hvdyB0aGUgZGVtbywgYW5kIHRoZW4gd2UncmUgaGFwcHkgdG8gdGFrZSBxdWVzdGlvbnMuIC0tPg==">
+<h2>Questions?</h2>
+<div class="slide-content"><p>github.com/KristjanDagur/CS329zFinalProject</p>
+</div>
+<div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">13</span></div></div>
+</section>
+</div>
+
+<button class="colloquium-present" title="Present (F)">&#9654;</button>
+
+<button class="colloquium-picker-trigger" title="Open slide picker">
+    <span class="colloquium-picker-trigger-label">Slides</span>
+    <span class="colloquium-picker-trigger-count">1 / 13</span>
+</button>
+
+<div class="colloquium-progress" data-main-slides="13">
+    <div class="colloquium-progress-bar" style="width: 0%"></div>
+</div>
+
+<script>
+/**
+ * Colloquium Presentation Engine
+ * 16:9 scaled canvas, keyboard/click/touch navigation, hash routing, fullscreen
+ * Slide picker (grouped by chapter) + per-slide footer
+ */
+class ColloquiumPresentation {
+    constructor() {
+        this.deck = document.querySelector('.colloquium-deck');
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.currentIndex = 0;
+        this.totalSlides = this.slides.length;
+        this.chapters = this._readChapters();
+        this._iframeKeyboardRelayDocuments = new WeakSet();
+        this.slideNumberBuffer = '';
+        this.slideNumberTimer = null;
+        this.slideNumberCommitDelay = 700;
+
+        if (this._isEmbedded()) {
+            document.body.classList.add('colloquium-embedded');
+        }
+
+        // Fragment state: current revealed fragment index per slide (0 = none)
+        this.fragmentStates = this.slides.map(() => 0);
+        this.fragmentCounts = this.slides.map(
+            s => parseInt(s.getAttribute('data-fragment-count') || '0', 10)
+        );
+
+        // Reference dimensions (16:9)
+        this.width = 1280;
+        this.height = 720;
+
+        // Capture mode — hide UI chrome for headless screenshots
+        if (new URLSearchParams(location.search).has('capture')) {
+            document.body.classList.add('colloquium-capture');
+        }
+
+        if (this.totalSlides === 0) return;
+
+        this.deck.setAttribute('tabindex', '-1');
+        this.progressBar = document.querySelector('.colloquium-progress-bar');
+        // The bar fills on the last main slide (generated references included);
+        // `after: references` slides past it keep it full.
+        const mainSlides = parseInt(this.progressBar && this.progressBar.parentElement.dataset.mainSlides, 10);
+        this.mainSlides = mainSlides >= 1 ? Math.min(mainSlides, this.totalSlides) : this.totalSlides;
+        this.pickerTrigger = document.querySelector('.colloquium-picker-trigger');
+        this.pickerTriggerCount = this.pickerTrigger
+            ? this.pickerTrigger.querySelector('.colloquium-picker-trigger-count')
+            : null;
+        this.pickerOpen = false;
+
+        this._scaleDeck();
+        window.addEventListener('resize', () => this._scaleDeck());
+
+        this._createPicker();
+        this._bindFooter();
+        this._bindPickerTrigger();
+        this._bindPresent();
+        this._bindKeyboard();
+        this._bindIframes();
+        this._bindImageZoom();
+        this._bindClick();
+        this._bindTouch();
+        this._bindHashChange();
+
+        // Navigate to hash or first slide
+        const hash = parseInt(location.hash.replace('#', ''), 10);
+        if (hash >= 1 && hash <= this.totalSlides) {
+            this.goTo(hash - 1);
+        } else {
+            this.goTo(0);
+        }
+    }
+
+    _isEmbedded() {
+        try {
+            return window.self !== window.top;
+        } catch (_) {
+            return true;
+        }
+    }
+
+    /**
+     * Check each slide for content overflow and add a visual warning.
+     * Temporarily shows all slides to measure, then restores.
+     */
+    _checkOverflow() {
+        const origDisplay = this.slides.map(s => s.style.display);
+        this.slides.forEach(s => s.style.display = 'flex');
+
+        this.slides.forEach((slide, i) => {
+            if (slide.scrollHeight > slide.clientHeight + 2) {
+                const warn = document.createElement('div');
+                warn.className = 'colloquium-overflow-warn';
+                warn.title = `Slide ${i + 1} content overflows`;
+                slide.appendChild(warn);
+            }
+        });
+
+        this.slides.forEach((s, i) => s.style.display = origDisplay[i]);
+    }
+
+    /**
+     * Scale the 1280x720 deck to fit the viewport while maintaining 16:9 aspect ratio.
+     * Centers the deck with black letterbox/pillarbox bars.
+     */
+    _scaleDeck() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min(vw / this.width, vh / this.height);
+
+        const scaledW = this.width * scale;
+        const scaledH = this.height * scale;
+        const offsetX = (vw - scaledW) / 2;
+        const offsetY = (vh - scaledH) / 2;
+
+        this.deck.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+
+        if (window.colloquiumFitCaptionedFiguresIn) {
+            requestAnimationFrame(() => {
+                window.colloquiumFitCaptionedFiguresIn(this.slides[this.currentIndex]);
+            });
+        }
+    }
+
+    goTo(index, showAllFragments = false) {
+        if (index < 0 || index >= this.totalSlides) return;
+        this._closeImageZoom(true);
+
+        // Cancel any pending numeric jump. The numeric commit path clears the
+        // buffer before calling goTo, so this is a no-op there; every other
+        // navigation path (click, touch, hash, picker, arrows) cancels a stale
+        // digit that would otherwise fire later and snap the deck unexpectedly.
+        this._clearSlideNumberBuffer();
+
+        this.slides[this.currentIndex].classList.remove('active');
+        this.currentIndex = index;
+        this.slides[this.currentIndex].classList.add('active');
+
+        // Set fragment state
+        if (showAllFragments) {
+            this.fragmentStates[index] = this.fragmentCounts[index];
+        } else {
+            this.fragmentStates[index] = 0;
+        }
+        this._updateFragments(index);
+
+        if (window.colloquiumFitDisplayMathIn) {
+            requestAnimationFrame(() => {
+                window.colloquiumFitDisplayMathIn(this.slides[this.currentIndex]);
+            });
+        }
+        if (window.colloquiumFitCaptionedFiguresIn) {
+            requestAnimationFrame(() => {
+                window.colloquiumFitCaptionedFiguresIn(this.slides[this.currentIndex]);
+            });
+        }
+
+        // Update hash
+        history.replaceState(null, '', '#' + (this.currentIndex + 1));
+
+        // Update progress bar
+        if (this.progressBar) {
+            const progress = this.mainSlides > 1
+                ? Math.min(this.currentIndex / (this.mainSlides - 1), 1) * 100
+                : 100;
+            this.progressBar.style.width = progress + '%';
+        }
+
+        this._updatePickerTrigger();
+        if (this.pickerOpen) this._syncPicker();
+    }
+
+    next() {
+        // Fragment steps bypass goTo, so cancel any pending numeric jump here
+        // too (click/swipe advancing a fragment must not let a stale digit fire).
+        this._clearSlideNumberBuffer();
+        const fc = this.fragmentCounts[this.currentIndex];
+        const fs = this.fragmentStates[this.currentIndex];
+        if (fc > 0 && fs < fc) {
+            this.fragmentStates[this.currentIndex] = fs + 1;
+            this._updateFragments(this.currentIndex);
+        } else {
+            this.goTo(this.currentIndex + 1);
+        }
+    }
+
+    prev() {
+        this._clearSlideNumberBuffer();
+        const fs = this.fragmentStates[this.currentIndex];
+        if (fs > 0) {
+            this.fragmentStates[this.currentIndex] = fs - 1;
+            this._updateFragments(this.currentIndex);
+        } else {
+            this.goTo(this.currentIndex - 1, true);
+        }
+    }
+
+    // Jump-style navigation lands with all fragments revealed: jumping means
+    // skimming or referencing finished content, not presenting the build-up.
+    // Only Right/Left (next/prev) step through fragments.
+    nextSlide() {
+        this.goTo(this.currentIndex + 1, true);
+    }
+
+    prevSlide() {
+        this.goTo(this.currentIndex - 1, true);
+    }
+
+    first() {
+        this.goTo(0);
+    }
+
+    last() {
+        this.goTo(this.totalSlides - 1, true);
+    }
+
+    // --- Numeric Slide Jump ---
+
+    _handleSlideNumberKey(e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return false;
+
+        if (/^\d$/.test(e.key)) {
+            e.preventDefault();
+            this._appendSlideNumberDigit(e.key);
+            return true;
+        }
+
+        if (!this.slideNumberBuffer) return false;
+
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            this._commitSlideNumberBuffer();
+            return true;
+        }
+
+        if (e.key === 'Backspace') {
+            e.preventDefault();
+            this._removeSlideNumberDigit();
+            return true;
+        }
+
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            this._clearSlideNumberBuffer();
+            return true;
+        }
+
+        this._clearSlideNumberBuffer();
+        return false;
+    }
+
+    _appendSlideNumberDigit(digit) {
+        this.slideNumberBuffer += digit;
+        clearTimeout(this.slideNumberTimer);
+
+        const maxDigits = String(this.totalSlides).length;
+        if (this.slideNumberBuffer.length >= maxDigits) {
+            this._commitSlideNumberBuffer();
+            return;
+        }
+
+        this.slideNumberTimer = setTimeout(() => {
+            this._commitSlideNumberBuffer();
+        }, this.slideNumberCommitDelay);
+    }
+
+    _removeSlideNumberDigit() {
+        this.slideNumberBuffer = this.slideNumberBuffer.slice(0, -1);
+        clearTimeout(this.slideNumberTimer);
+
+        if (this.slideNumberBuffer) {
+            this.slideNumberTimer = setTimeout(() => {
+                this._commitSlideNumberBuffer();
+            }, this.slideNumberCommitDelay);
+        }
+    }
+
+    _commitSlideNumberBuffer() {
+        if (!this.slideNumberBuffer) return;
+
+        const slideNumber = parseInt(this.slideNumberBuffer, 10);
+        this._clearSlideNumberBuffer();
+
+        if (slideNumber >= 1 && slideNumber <= this.totalSlides) {
+            if (this.pickerOpen) this._closePicker();
+            this.goTo(slideNumber - 1, true);
+        } else {
+            this._showToast('No slide ' + slideNumber);
+        }
+    }
+
+    _clearSlideNumberBuffer() {
+        this.slideNumberBuffer = '';
+        clearTimeout(this.slideNumberTimer);
+        this.slideNumberTimer = null;
+    }
+
+    // --- Fragment Management ---
+
+    _updateFragments(slideIndex) {
+        const slide = this.slides[slideIndex];
+        const currentStep = this.fragmentStates[slideIndex];
+        const fragments = slide.querySelectorAll('[data-fragment-index]');
+        fragments.forEach(el => {
+            const idx = parseInt(el.getAttribute('data-fragment-index'), 10);
+            el.classList.toggle('visible', idx <= currentStep);
+        });
+    }
+
+    // --- Slide Picker ---
+
+    _headingText(heading) {
+        // Multi-line titles break with <br>; read them as one line.
+        return Array.from(heading.childNodes)
+            .map((node) => node.nodeName === 'BR' ? ' ' : node.textContent)
+            .join('').replace(/\s+/g, ' ').trim();
+    }
+
+    _getSlideTitle(slide, i) {
+        const h1 = slide.querySelector('h1');
+        if (h1) return this._headingText(h1);
+        const h2 = slide.querySelector('h2');
+        if (h2) return this._headingText(h2);
+        const img = slide.querySelector('img[alt]');
+        if (img && img.alt) return img.alt;
+        const text = slide.textContent.trim();
+        if (text) return text.substring(0, 50) + (text.length > 50 ? '…' : '');
+        return 'Slide ' + (i + 1);
+    }
+
+    // --- Chapters ---
+
+    // Chapters come from data-chapter attributes written at build time:
+    // [{ title, start, end }] with inclusive 0-based slide indices.
+    _readChapters() {
+        const chapters = [];
+        this.slides.forEach((slide, i) => {
+            const chapterIndex = this._chapterOf(slide);
+            if (chapterIndex < 0) return;
+            if (!chapters[chapterIndex]) {
+                chapters[chapterIndex] = {
+                    title: slide.getAttribute('data-chapter-title') || this._getSlideTitle(slide, i),
+                    start: i,
+                    end: i,
+                };
+            }
+            chapters[chapterIndex].end = i;
+        });
+        return chapters;
+    }
+
+    _chapterOf(slide) {
+        const value = slide.getAttribute('data-chapter');
+        return value === null ? -1 : parseInt(value, 10);
+    }
+
+    _createPicker() {
+        this.overlay = document.createElement('div');
+        this.overlay.className = 'colloquium-picker-overlay';
+
+        const picker = document.createElement('div');
+        picker.className = 'colloquium-picker';
+        // With chapters, slide rows keep the caret column empty so every title aligns.
+        if (this.chapters.length) picker.classList.add('colloquium-picker--chapters');
+
+        this.pickerItems = [];
+        this.pickerChapters = [];
+
+        this.slides.forEach((slide, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'colloquium-picker-item';
+            btn.innerHTML =
+                '<span class="colloquium-picker-title">' + this._getSlideTitle(slide, i) + '</span>' +
+                '<span class="colloquium-picker-num">' + (i + 1) + '</span>';
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.goTo(i, true);
+                this._closePicker();
+            });
+            this.pickerItems.push(btn);
+
+            const chapterIndex = this._chapterOf(slide);
+            if (chapterIndex < 0) {
+                picker.appendChild(btn);
+                return;
+            }
+            if (!this.pickerChapters[chapterIndex]) {
+                this.pickerChapters[chapterIndex] = this._createPickerChapter(chapterIndex);
+                picker.appendChild(this.pickerChapters[chapterIndex].group);
+            }
+            this.pickerChapters[chapterIndex].list.appendChild(btn);
+        });
+
+        this.overlay.appendChild(picker);
+        document.body.appendChild(this.overlay);
+
+        // Close on click outside the picker card
+        this.overlay.addEventListener('click', (e) => {
+            if (e.target === this.overlay) {
+                this._closePicker();
+            }
+        });
+    }
+
+    _createPickerChapter(chapterIndex) {
+        const chapter = this.chapters[chapterIndex];
+        const group = document.createElement('div');
+        group.className = 'colloquium-picker-chapter';
+
+        const header = document.createElement('button');
+        header.className = 'colloquium-picker-chapter-header';
+        header.setAttribute('aria-expanded', 'false');
+
+        const toggle = document.createElement('span');
+        toggle.className = 'colloquium-picker-chapter-toggle';
+        toggle.setAttribute('aria-hidden', 'true');
+        const title = document.createElement('span');
+        title.className = 'colloquium-picker-title';
+        title.textContent = chapter.title;
+        const range = document.createElement('span');
+        range.className = 'colloquium-picker-chapter-range';
+        range.textContent = chapter.start === chapter.end
+            ? String(chapter.start + 1)
+            : (chapter.start + 1) + '–' + (chapter.end + 1);
+        header.append(toggle, title, range);
+
+        const list = document.createElement('div');
+        list.className = 'colloquium-picker-chapter-slides';
+
+        header.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this._setPickerChapterExpanded(chapterIndex, !group.classList.contains('expanded'));
+        });
+
+        group.append(header, list);
+        return { group, header, list };
+    }
+
+    _setPickerChapterExpanded(chapterIndex, expanded) {
+        const entry = this.pickerChapters[chapterIndex];
+        if (!entry) return;
+        entry.group.classList.toggle('expanded', expanded);
+        entry.header.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+
+    _openPicker() {
+        // Opening the picker cancels a pending numeric jump — otherwise the
+        // stale timer fires mid-browse, closing the picker and jumping away.
+        this._clearSlideNumberBuffer();
+
+        this.overlay.classList.add('active');
+        this.pickerOpen = true;
+        this._syncPicker();
+    }
+
+    // Highlight the current slide, expand only its chapter, and scroll it into
+    // view. Runs on open and after every navigation while the picker is open,
+    // since keyboard navigation stays live behind it.
+    _syncPicker() {
+        this.pickerItems.forEach((btn, i) => {
+            btn.classList.toggle('current', i === this.currentIndex);
+        });
+
+        const currentChapter = this._chapterOf(this.slides[this.currentIndex]);
+        this.pickerChapters.forEach((entry, chapterIndex) => {
+            this._setPickerChapterExpanded(chapterIndex, chapterIndex === currentChapter);
+            entry.header.classList.toggle('current', chapterIndex === currentChapter);
+        });
+
+        const current = this.pickerItems[this.currentIndex];
+        if (current) {
+            current.scrollIntoView({ block: 'center' });
+        }
+    }
+
+    _closePicker() {
+        // Dismissing the picker also cancels a pending numeric jump (the
+        // commit path clears its buffer before closing, so this is a no-op
+        // there).
+        this._clearSlideNumberBuffer();
+        this.overlay.classList.remove('active');
+        this.pickerOpen = false;
+    }
+
+    _togglePicker() {
+        if (this.pickerOpen) {
+            this._closePicker();
+        } else {
+            this._openPicker();
+        }
+    }
+
+    _updatePickerTrigger() {
+        if (!this.pickerTriggerCount) return;
+        this.pickerTriggerCount.textContent = (this.currentIndex + 1) + ' / ' + this.totalSlides;
+    }
+
+    _bindFooter() {
+        // The entire right footer zone is the picker trigger.
+        document.querySelectorAll('.colloquium-footer-nav').forEach((target) => {
+            target.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this._togglePicker();
+            });
+        });
+    }
+
+    _bindPickerTrigger() {
+        if (!this.pickerTrigger) return;
+        this.pickerTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this._togglePicker();
+        });
+    }
+
+    _bindPresent() {
+        const btn = document.querySelector('.colloquium-present');
+        if (btn) {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this._toggleFullscreen();
+            });
+        }
+    }
+
+    // --- Navigation Bindings ---
+
+    _bindKeyboard() {
+        document.addEventListener('keydown', (e) => {
+            if (this._isTextInputTarget(e.target)) return;
+            this._handleNavigationKey(e);
+        });
+    }
+
+    _isTextInputTarget(target) {
+        if (!target || !target.tagName) return false;
+        if (target.isContentEditable) return true;
+        return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+    }
+
+    _handleNavigationKey(e) {
+        if (this.zoomed) {
+            if (e.metaKey || e.ctrlKey || e.altKey) return;
+            e.preventDefault();
+            this._closeImageZoom();
+            return;
+        }
+        if (this._handleSlideNumberKey(e)) return;
+
+        switch (e.key) {
+            // Left/Right (and Space/PageDown) step through fragments then
+            // slides — the familiar PowerPoint/Keynote "advance" axis.
+            case 'ArrowRight':
+            case ' ':
+            case 'PageDown':
+                e.preventDefault();
+                this.next();
+                break;
+            case 'ArrowLeft':
+            case 'PageUp':
+                e.preventDefault();
+                this.prev();
+                break;
+            // Up/Down jump whole slides, skipping fragments — a fast axis for
+            // moving past fragment-heavy slides.
+            case 'ArrowDown':
+                e.preventDefault();
+                this.nextSlide();
+                break;
+            case 'ArrowUp':
+                e.preventDefault();
+                this.prevSlide();
+                break;
+            case 'Home':
+                e.preventDefault();
+                this.first();
+                break;
+            case 'End':
+                e.preventDefault();
+                this.last();
+                break;
+            case 'c':
+            case 'C':
+                // Plain 'c' copies the current slide's markdown source.
+                // Leave Cmd/Ctrl+C alone so the browser can copy selected text.
+                if (e.metaKey || e.ctrlKey || e.altKey) return;
+                e.preventDefault();
+                this._copyCurrentSlideMarkdown();
+                break;
+            case 'f':
+            case 'F':
+                e.preventDefault();
+                this._toggleFullscreen();
+                break;
+            case 'Escape':
+                if (this.pickerOpen) {
+                    this._closePicker();
+                } else if (document.fullscreenElement) {
+                    document.exitFullscreen();
+                }
+                break;
+        }
+    }
+
+    _bindIframes() {
+        document.querySelectorAll('iframe.colloquium-iframe').forEach((iframe) => {
+            this._bindIframeKeyboardRelay(iframe);
+            iframe.addEventListener('load', () => this._bindIframeKeyboardRelay(iframe));
+            iframe.addEventListener('focus', () => this._recoverFocusFromIframe(iframe));
+        });
+    }
+
+    _bindIframeKeyboardRelay(iframe) {
+        if (iframe.dataset.colloquiumPreserveKeyboard === 'false') return false;
+
+        try {
+            const iframeDocument = iframe.contentWindow && iframe.contentWindow.document;
+            if (!iframeDocument) return false;
+            if (this._iframeKeyboardRelayDocuments.has(iframeDocument)) return true;
+
+            iframeDocument.addEventListener('keydown', (e) => {
+                if (this._isTextInputTarget(e.target)) return;
+                this._handleNavigationKey(e);
+            });
+            this._iframeKeyboardRelayDocuments.add(iframeDocument);
+            return true;
+        } catch (_) {
+            // Cross-origin frames cannot expose their keyboard events to the parent deck.
+            return false;
+        }
+    }
+
+    _recoverFocusFromIframe(iframe) {
+        if (iframe.dataset.colloquiumPreserveKeyboard === 'false') return;
+        if (this._bindIframeKeyboardRelay(iframe)) return;
+
+        setTimeout(() => {
+            if (document.activeElement === iframe) {
+                iframe.blur();
+                window.focus();
+                this.deck.focus({ preventScroll: true });
+            }
+        }, 0);
+    }
+
+    _bindClick() {
+        // Track the pointer-down position so we can tell a click from a drag.
+        // A drag (mouse moved between down and up) means the user was selecting
+        // text or otherwise interacting, not trying to advance the slide.
+        let downX = 0;
+        let downY = 0;
+        const DRAG_THRESHOLD = 8; // px of movement that counts as a drag, not a click
+        document.addEventListener('mousedown', (e) => {
+            downX = e.clientX;
+            downY = e.clientY;
+        });
+
+        document.addEventListener('click', (e) => {
+            if (this.zoomed) {
+                this._closeImageZoom();
+                return;
+            }
+
+            // Handle citation links — navigate to the slide containing the target ref
+            const citeLink = e.target.closest('a.colloquium-cite');
+            if (citeLink) {
+                e.preventDefault();
+                e.stopPropagation();
+                const href = citeLink.getAttribute('href');
+                if (href && href.startsWith('#')) {
+                    const target = document.getElementById(href.slice(1));
+                    if (target) {
+                        const slide = target.closest('.slide');
+                        if (slide) {
+                            const idx = this.slides.indexOf(slide);
+                            if (idx >= 0) this.goTo(idx);
+                        }
+                    }
+                }
+                return;
+            }
+
+            // Ignore clicks on links, interactive elements, footer, and picker
+            if (e.target.closest('a, button, input, textarea, select, .colloquium-footer, .colloquium-picker-overlay, .colloquium-present, .colloquium-picker-trigger')) return;
+
+            // Don't navigate if the user is highlighting/copying text. A drag
+            // (pointer moved between down and up) or a live text selection both
+            // mean "select", not "next slide".
+            const dragDistance = Math.hypot(e.clientX - downX, e.clientY - downY);
+            if (dragDistance > DRAG_THRESHOLD) return;
+            // A multi-click (double/triple) is a word/paragraph selection gesture,
+            // not navigation. This catches the later clicks of a multi-click; the
+            // very first click can't be distinguished without deferring all
+            // navigation, which we avoid so slide clicks stay snappy.
+            if (e.detail > 1) return;
+            const selection = window.getSelection();
+            if (selection && !selection.isCollapsed && selection.toString().trim()) return;
+
+            const img = this._zoomableImage(e);
+            if (img) {
+                this._openImageZoom(img);
+                return;
+            }
+
+            const x = e.clientX / window.innerWidth;
+            if (x < 0.33) {
+                this.prev();
+            } else {
+                this.next();
+            }
+        });
+    }
+
+    // --- Image zoom (frontmatter `image_zoom: true`) ---
+
+    _bindImageZoom() {
+        this.zoomed = null;
+        this.imageZoom = document.body.classList.contains('colloquium-image-zoom');
+        if (!this.imageZoom) return;
+        // The target rectangle depends on the viewport, so it is stale after a resize.
+        window.addEventListener('resize', () => this._closeImageZoom(true));
+
+        // The zoom-in cursor follows the picture, not the <img> box, so it is
+        // set from the pointer position instead of a CSS rule on the image.
+        let hovered = null;
+        document.addEventListener('mousemove', (e) => {
+            const img = this.zoomed ? null : this._zoomableImage(e);
+            if (img === hovered) return;
+            if (hovered) hovered.classList.remove('colloquium-zoom-hover');
+            if (img) img.classList.add('colloquium-zoom-hover');
+            hovered = img;
+        });
+    }
+
+    // The image under a mouse event, if a click there should zoom it. The
+    // pointer must be on the picture itself: an <img> box can be much larger
+    // than its picture, and the empty part still advances the slide.
+    _zoomableImage(e) {
+        if (!this.imageZoom) return null;
+        const img = e.target.closest('img');
+        if (!img || img.closest('a, .colloquium-footer, .no-zoom')) return null;
+        if (img.closest('.slide') !== this.slides[this.currentIndex]) return null;
+        const rect = this._imageContentRect(img, getComputedStyle(img));
+        const onPicture = e.clientX >= rect.left && e.clientX <= rect.left + rect.width
+            && e.clientY >= rect.top && e.clientY <= rect.top + rect.height;
+        return onPicture ? img : null;
+    }
+
+    // With object-fit: contain (as in figure columns), the picture is smaller
+    // than the <img> box and placed by object-position. Zoom from the picture.
+    _imageContentRect(img, style) {
+        const box = img.getBoundingClientRect();
+        if (style.objectFit !== 'contain' || !img.naturalWidth) return box;
+        const fit = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+        const width = img.naturalWidth * fit;
+        const height = img.naturalHeight * fit;
+        const [x, y] = style.objectPosition.split(' ');
+        const offset = (pos, free) => pos.endsWith('%')
+            ? free * parseFloat(pos) / 100
+            : parseFloat(pos) * box.width / img.offsetWidth;
+        return {
+            left: box.left + offset(x, box.width - width),
+            top: box.top + offset(y, box.height - height),
+            width,
+            height,
+        };
+    }
+
+    _openImageZoom(img) {
+        const style = getComputedStyle(img);
+        const rect = this._imageContentRect(img, style);
+        if (!rect.width || !rect.height) return;
+
+        const overlay = document.createElement('div');
+        overlay.className = 'colloquium-zoom-overlay';
+
+        const clone = document.createElement('img');
+        clone.className = 'colloquium-zoom-image';
+        clone.src = img.currentSrc || img.src;
+        clone.alt = img.alt;
+        Object.assign(clone.style, {
+            objectFit: style.objectFit,
+            objectPosition: style.objectPosition,
+            top: `${rect.top}px`,
+            left: `${rect.left}px`,
+            width: `${rect.width}px`,
+            height: `${rect.height}px`,
+        });
+
+        document.body.append(overlay, clone);
+        img.classList.add('colloquium-zoom-source');
+        this.zoomed = { img, overlay, clone };
+
+        const margin = Math.min(window.innerWidth, window.innerHeight) * 0.04;
+        const scale = Math.max(1, Math.min(
+            (window.innerWidth - 2 * margin) / rect.width,
+            (window.innerHeight - 2 * margin) / rect.height
+        ));
+        const dx = window.innerWidth / 2 - (rect.left + rect.width / 2);
+        const dy = window.innerHeight / 2 - (rect.top + rect.height / 2);
+
+        // Read layout once so the browser starts the transition from the
+        // image's position on the slide, not from the final position.
+        clone.getBoundingClientRect();
+        overlay.classList.add('open');
+        clone.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    }
+
+    _closeImageZoom(immediate = false) {
+        if (!this.zoomed) return;
+        const { img, overlay, clone } = this.zoomed;
+        this.zoomed = null;
+
+        let timer;
+        const remove = () => {
+            clearTimeout(timer);
+            overlay.remove();
+            clone.remove();
+            img.classList.remove('colloquium-zoom-source');
+        };
+        if (immediate) {
+            remove();
+            return;
+        }
+        overlay.classList.remove('open');
+        clone.style.transform = '';
+        clone.addEventListener('transitionend', remove, { once: true });
+        // transitionend does not fire if there is no transition (reduced motion)
+        // or if it is interrupted.
+        timer = setTimeout(remove, 400);
+    }
+
+    _bindTouch() {
+        let startX = 0;
+        let startY = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+            if (this.zoomed) return;
+            const dx = e.changedTouches[0].clientX - startX;
+            const dy = e.changedTouches[0].clientY - startY;
+
+            // Only trigger on horizontal swipes (more horizontal than vertical, min 50px)
+            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) {
+                if (dx < 0) {
+                    this.next();
+                } else {
+                    this.prev();
+                }
+            }
+        }, { passive: true });
+    }
+
+    _bindHashChange() {
+        window.addEventListener('hashchange', () => {
+            const hash = parseInt(location.hash.replace('#', ''), 10);
+            if (hash >= 1 && hash <= this.totalSlides && hash - 1 !== this.currentIndex) {
+                this.goTo(hash - 1);
+            }
+        });
+    }
+
+    _toggleFullscreen() {
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        } else {
+            document.documentElement.requestFullscreen().catch(() => {});
+        }
+    }
+
+    // --- Copy slide as markdown ---
+
+    _decodeMarkdown(b64) {
+        // base64 (UTF-8) → string, so unicode math/symbols round-trip cleanly.
+        const binary = atob(b64);
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+    }
+
+    _copyCurrentSlideMarkdown() {
+        const slide = this.slides[this.currentIndex];
+        const encoded = slide && slide.getAttribute('data-colloquium-md');
+        if (!encoded) {
+            this._showToast('No markdown source for this slide');
+            return;
+        }
+        let markdown;
+        try {
+            markdown = this._decodeMarkdown(encoded);
+        } catch (_) {
+            this._showToast('Could not read slide markdown');
+            return;
+        }
+        const done = () => this._showToast('Copied slide markdown');
+        const fail = () => this._showToast('Copy failed — clipboard blocked');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(markdown).then(done, () => {
+                if (!this._copyViaTextarea(markdown)) fail();
+                else done();
+            });
+        } else if (this._copyViaTextarea(markdown)) {
+            done();
+        } else {
+            fail();
+        }
+    }
+
+    _copyViaTextarea(text) {
+        // Fallback for insecure contexts (file://, plain http) where the async
+        // Clipboard API is unavailable.
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+            ok = document.execCommand('copy');
+        } catch (_) {
+            ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+    }
+
+    _showToast(message) {
+        if (!this._toast) {
+            this._toast = document.createElement('div');
+            this._toast.className = 'colloquium-toast';
+            document.body.appendChild(this._toast);
+        }
+        this._toast.textContent = message;
+        this._toast.classList.add('visible');
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => {
+            this._toast.classList.remove('visible');
+        }, 1500);
+    }
+}
+
+// Initialize when DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+    window.colloquium = new ColloquiumPresentation();
+});
+
+</script>
+
+<script>
+window.colloquiumFitDisplayMathIn = function(root) {
+    var scope = root || document;
+    scope.querySelectorAll(".katex-display").forEach(function(display) {
+        display.style.fontSize = "";
+        var katexNode = display.querySelector(".katex");
+        if (!katexNode) return;
+
+        var availableWidth = display.clientWidth;
+        var contentWidth = katexNode.scrollWidth;
+        if (!availableWidth || !contentWidth || contentWidth <= availableWidth) return;
+
+        var scale = availableWidth / contentWidth;
+        display.style.fontSize = (scale * 100) + "%";
+    });
+};
+
+window.colloquiumFitCaptionedFiguresIn = function(root) {
+    var scope = root || document;
+    var selector = [
+        ".slide-content > figure.colloquium-figure:first-child:last-child",
+        ".colloquium-grid > .col > figure.colloquium-figure:first-child:last-child",
+        ".colloquium-row > figure.colloquium-figure:first-child:last-child"
+    ].join(", ");
+
+    scope.querySelectorAll(selector).forEach(function(figure) {
+        var img = figure.querySelector("img");
+        var caption = figure.querySelector("figcaption");
+        if (!img || !caption) return;
+
+        // Authors can take over layout entirely (e.g. absolutely positioned
+        // full-height figures); leave those untouched.
+        if (window.getComputedStyle(figure).position === "absolute") return;
+
+        var container = figure.parentElement;
+        if (!container) return;
+
+        figure.style.width = "";
+        img.style.width = "";
+        img.style.height = "";
+        img.style.maxWidth = "";
+        img.style.maxHeight = "";
+
+        var naturalWidth = img.naturalWidth || 0;
+        var naturalHeight = img.naturalHeight || 0;
+        if (!naturalWidth || !naturalHeight) {
+            img.addEventListener("load", function() {
+                window.colloquiumFitCaptionedFiguresIn(scope);
+            }, { once: true });
+            return;
+        }
+
+        var availableWidth = container.clientWidth;
+        // The caption sits below the image inside the figure: reserve its
+        // height (plus the figure's own gap) so the scaled image + caption
+        // fit the cell together instead of the caption overflowing onto
+        // whatever sits below (usually the footer).
+        var captionHeight = caption.offsetHeight || 0;
+        var figureStyle = window.getComputedStyle(figure);
+        var figureGap = parseFloat(figureStyle.rowGap || figureStyle.gap) || 0;
+        var availableHeight = container.clientHeight - captionHeight - figureGap;
+        if (!availableWidth || availableHeight <= 0) return;
+
+        var scale = Math.min(
+            availableWidth / naturalWidth,
+            availableHeight / naturalHeight
+        );
+        if (!isFinite(scale) || scale <= 0) return;
+
+        var renderWidth = Math.max(1, Math.floor(naturalWidth * scale));
+        var renderHeight = Math.max(1, Math.floor(naturalHeight * scale));
+
+        figure.style.width = renderWidth + "px";
+        img.style.width = renderWidth + "px";
+        img.style.height = renderHeight + "px";
+        img.style.maxWidth = "none";
+        img.style.maxHeight = "none";
+    });
+};
+
+// Render KaTeX math elements and highlight code after deferred scripts load
+window.addEventListener("load", function() {
+    if (typeof katex !== "undefined") {
+        var mathEls = document.querySelectorAll(".math");
+        if (mathEls.length > 0) {
+            // Temporarily show all slides so KaTeX can measure container
+            // dimensions for delimiter sizing (e.g. tall parentheses)
+            var mathSlides = document.querySelectorAll(".slide");
+            var mathOrigDisplay = [];
+            var mathOrigVisibility = [];
+            mathSlides.forEach(function(s) {
+                mathOrigDisplay.push(s.style.display);
+                mathOrigVisibility.push(s.style.visibility);
+                s.style.display = s.classList.contains("img-tall-right") ? "grid" : "flex";
+                if (!s.classList.contains("active")) {
+                    s.style.visibility = "hidden";
+                }
+            });
+
+            mathEls.forEach(function(el) {
+                var displayMode = el.tagName === "DIV";
+                katex.render(el.textContent, el, {
+                    displayMode: displayMode,
+                    throwOnError: false
+                });
+            });
+            window.colloquiumFitDisplayMathIn(document);
+
+            // Restore original slide display and visibility
+            mathSlides.forEach(function(s, i) {
+                s.style.display = mathOrigDisplay[i];
+                s.style.visibility = mathOrigVisibility[i];
+            });
+        }
+
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function() {
+                window.colloquiumFitDisplayMathIn(document);
+                window.colloquiumFitCaptionedFiguresIn(document);
+            });
+        }
+    }
+    if (typeof hljs !== "undefined") {
+        hljs.highlightAll();
+    }
+    window.colloquiumFitCaptionedFiguresIn(document);
+    // Initialize Chart.js charts — temporarily show all slides so canvases
+    // have dimensions, render charts, capture static print images, then restore.
+    if (typeof Chart !== "undefined") {
+        var chartCanvases = document.querySelectorAll("[data-chart-config]");
+        if (chartCanvases.length > 0) {
+            // Make all slides visible so Chart.js can measure canvas size
+            // Use visibility:hidden to avoid a visual flash
+            var slides = document.querySelectorAll(".slide");
+            var origDisplay = [];
+            slides.forEach(function(s) {
+                origDisplay.push(s.style.display);
+                s.style.display = s.classList.contains("img-tall-right") ? "grid" : "flex";
+                if (!s.classList.contains("active")) {
+                    s.style.visibility = "hidden";
+                }
+            });
+
+            chartCanvases.forEach(function(canvas) {
+                try {
+                    var config = JSON.parse(canvas.getAttribute("data-chart-config"));
+                    // Convert tick prefix/suffix strings into real callbacks
+                    var scales = config.options && config.options.scales;
+                    if (scales) {
+                        Object.keys(scales).forEach(function(axis) {
+                            var ticks = scales[axis].ticks;
+                            if (!ticks) return;
+                            var pre = ticks.prefix || "";
+                            var suf = ticks.suffix || "";
+                            if (pre || suf) {
+                                delete ticks.prefix;
+                                delete ticks.suffix;
+                                ticks.callback = function(v) { return pre + v + suf; };
+                            }
+                        });
+                    }
+                    new Chart(canvas, config);
+                } catch(e) {
+                    var slideEl = canvas.closest(".slide");
+                    var slideNum = slideEl ? (slideEl.getAttribute("data-index") || "?") : "?";
+                    var chartId = canvas.id || "unknown";
+                    console.error(
+                        "Colloquium: failed to render chart '" + chartId +
+                        "' on slide " + (parseInt(slideNum, 10) + 1) + ": " + e.message
+                    );
+                }
+            });
+
+            // After a frame, capture each chart as a static image for print,
+            // then always restore slide visibility (even if chart rendering failed).
+            requestAnimationFrame(function() {
+                chartCanvases.forEach(function(canvas) {
+                    try {
+                        var img = document.createElement("img");
+                        img.src = canvas.toDataURL("image/png");
+                        img.className = "colloquium-chart-print";
+                        canvas.parentNode.insertBefore(img, canvas.nextSibling);
+                    } catch(e) {}
+                });
+                // Restore original slide visibility
+                slides.forEach(function(s, i) {
+                    s.style.display = origDisplay[i];
+                    s.style.visibility = "";
+                });
+            });
+        }
+    }
+});
+</script>
+</body>
+</html>
