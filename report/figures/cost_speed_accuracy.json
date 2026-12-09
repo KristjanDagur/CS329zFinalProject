@@ -54,15 +54,6 @@
   "n": 3080
  },
  {
-  "series": "banking77",
-  "dataset": "banking77",
-  "method": "jev_alone",
-  "accuracy": 0.8525974025974026,
-  "cost": 0.0001518143181818182,
-  "time": 0.3017150841187686,
-  "n": 3080
- },
- {
   "series": "banking77_luna",
   "dataset": "banking77",
   "method": "current",
@@ -96,15 +87,6 @@
   "accuracy": 0.9730909090909091,
   "cost": 0.004148057153454545,
   "time": 0.2973129470001368,
-  "n": 5500
- },
- {
-  "series": "clinc150",
-  "dataset": "clinc150",
-  "method": "jev_alone",
-  "accuracy": 0.9469090909090909,
-  "cost": 0.0002478888261818182,
-  "time": 0.27936868949927884,
   "n": 5500
  },
  {

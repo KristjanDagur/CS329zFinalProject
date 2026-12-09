@@ -6,8 +6,7 @@ Points (one per dataset x method):
   BANKING77 (Rami)          intent_evidence.json at origin/rami 0ed4ff6, read with `git show`
   BANKING77, Luna agent     intent_luna_evidence.json (same Jev decisions as the Sol run)
   CLINC150                  clinc_evidence_test.json + runs/clinc150 (for median times)
-  CLINC150, Luna agent      clinc_evidence_luna_test.json + runs/clinc150-luna (same Jev decisions;
-                            Jev alone is the same point as in the Sol run, so it is drawn once)
+  CLINC150, Luna agent      clinc_evidence_luna_test.json + runs/clinc150-luna (same Jev decisions)
 Cost is mean billed USD per item; time is median wall time per item. Writes
 report/figures/cost_speed_accuracy.{pdf,png} and the plotted values as .json.
 
@@ -16,7 +15,8 @@ loop, the share of test cases Jev answered itself (top probability >= 0.96) and 
 to the agent, with the accuracy of each part. Same colours: dataset hue, hollow = Luna agent.
 
 Third figure, report/figures/jev_scores.{pdf,png,json}: histogram of Jev's score (top label
-probability, the value compared with 0.96) on each intent test set: the fraction of that set's
+probability, the value compared with 0.96) on each intent test set, plus the top file score of each
+SWE-bench Verified v3 Jev call (no threshold applied there): the fraction of that set's
 cases in each 0.04-wide bin, on a linear 0-1 axis shared by both panels. CLINC150's Jev decisions are shared by the Sol and Luna runs, so it has one
 histogram. BANKING77 scores are read from Rami's committed intent_runs.tar.xz.
 
@@ -55,8 +55,7 @@ SERIES = {'clinc150': ('clinc150', 'sol', 'CLINC150\nSol agent'),
           'verified_luna': ('verified', 'luna', 'SWE-bench\nLuna agent')}
 AGENTS = {'sol': 'GPT-6.1 Sol agent (filled)', 'luna': 'GPT-6 Luna agent (hollow)'}
 METHODS = {'current': ('Agent alone (no Jev)', 'o'),
-           'with_jev': ('With Jev', 's'),
-           'jev_alone': ('Jev alone (intent tasks only)', '^')}
+           'with_jev': ('With Jev', 's')}
 TEXT, TEXT2, GRID, SURFACE = '#191919', '#666666', '#e6e6e6', '#ffffff'
 
 
@@ -93,7 +92,7 @@ def collect():
             points.append(dict(series=series, dataset='verified', method=method, accuracy=g['resolved_rate'],
                                cost=g['mean_cost_usd'], time=statistics.median(times), n=g['runs']))
     b = rami('intent_evidence.json')['metrics']
-    for cond, method in (('agent', 'current'), ('candidate_uncertified', 'with_jev'), ('jev', 'jev_alone')):
+    for cond, method in (('agent', 'current'), ('candidate_uncertified', 'with_jev')):
         points.append(dict(series='banking77', dataset='banking77', method=method, accuracy=b[cond]['accuracy'], cost=b[cond]['mean_usd'],
                            time=b[cond]['replay_or_load_elapsed_p50_s'], n=b[cond]['n']))
     banking = banking_luna()
@@ -111,9 +110,8 @@ def collect():
     jev, agent = cp.results('test', 'jev'), cp.results('test', 'agent')
     outcomes = cp.combine(rows, jev, agent, c['threshold'])
     times = {'current': [o['agent_s'] for o in outcomes if o['agent_s'] is not None],
-             'with_jev': [o['with_jev_s'] for o in outcomes],
-             'jev_alone': [r['elapsed_s'] for r in jev.values()]}
-    for policy, method in (('agent', 'current'), ('with_jev', 'with_jev'), ('jev', 'jev_alone')):
+             'with_jev': [o['with_jev_s'] for o in outcomes]}
+    for policy, method in (('agent', 'current'), ('with_jev', 'with_jev')):
         p = c['policies'][policy]
         points.append(dict(series='clinc150', dataset='clinc150', method=method, accuracy=p['accuracy'], cost=p['mean_cost_usd'],
                            time=statistics.median(times[method]), n=p['n']))
@@ -184,8 +182,15 @@ def jev_scores():
                 if result['status'] == 'complete':
                     banking.append(result['score'])
     assert (len(clinc), len(banking)) == (5500, 3080), (len(clinc), len(banking))
+    # SWE-bench Verified v3, normal writer, Jev condition: Jev scores 12 candidate files per explorer
+    # call; the top file score is the analogue of the top label probability. No threshold was applied
+    # there (the top 3 files were always returned). Two Luna runs called the explorer twice.
+    verified = [max(json.loads(f.read_text())['scores'])
+                for d in ('verified-v3', 'verified-v3-replacement')
+                for f in sorted((ROOT / 'runs' / d).glob('v3-*-normal-jev-*/localization-*.json'))]
+    assert len(verified) == 202, len(verified)
     out = {}
-    for ds, scores in (('clinc150', clinc), ('banking77', banking)):
+    for ds, scores in (('clinc150', clinc), ('banking77', banking), ('verified', verified)):
         assert min(scores) >= SCORE_EDGES[0]
         counts = [sum(lo <= x < hi or (hi == 1.0 and x == 1.0) for x in scores)
                   for lo, hi in zip(SCORE_EDGES, SCORE_EDGES[1:])]
@@ -197,9 +202,12 @@ def jev_scores():
 
 
 def plot_scores(hist):
-    fig, axes = plt.subplots(1, 2, figsize=(5.5, 2.5), sharey=True)
-    titles = {'clinc150': 'CLINC150 (5,500 cases)', 'banking77': 'BANKING77 (3,080 cases)'}
-    for ax, ds in zip(axes, ('clinc150', 'banking77')):
+    fig, axes = plt.subplots(1, 3, figsize=(5.5, 2.4), sharey=True)
+    titles = {'clinc150': 'CLINC150\n5,500 test cases', 'banking77': 'BANKING77\n3,080 test cases',
+              'verified': 'SWE-bench Verified\n202 Jev calls'}
+    xlabels = {'clinc150': 'Top label probability', 'banking77': 'Top label probability',
+               'verified': 'Top file score'}
+    for ax, ds in zip(axes, ('clinc150', 'banking77', 'verified')):
         h, color = hist[ds], DATASETS[ds][2]
         fractions = [k / h['n'] for k in h['counts']]
         ax.bar(h['edges'][:-1], fractions, width=0.04, align='edge', color=color, edgecolor=SURFACE,
@@ -208,20 +216,25 @@ def plot_scores(hist):
         ax.set_yticks([0, 0.25, 0.5, 0.75, 1])
         ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f'{y:g}'))
         ax.set_xlim(0, 1)
-        ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 0.96])
+        ax.set_xticks([0, 0.5, 0.96] if ds != 'verified' else [0, 0.5, 1])
         ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f'{x:g}'))
-        ax.axvline(0.96, color=TEXT, linewidth=0.9, linestyle=(0, (3, 2)), zorder=3)
         above = h['share_at_or_above_threshold']
-        ax.text(0.94, fractions[-1], f'Jev answers\n{above:.3f}', ha='right', va='top', fontsize=6.8,
-                color=TEXT, linespacing=1.05)
-        ax.text(0.5, 0.3, f'Sent to the agent: {1 - above:.3f}', ha='center', va='center', fontsize=6.8, color=TEXT2)
-        ax.set_title(titles[ds], loc='left', fontsize=7.5, fontweight='bold')
-        ax.set_xlabel('Jev score (top label probability)')
+        if ds == 'verified':
+            ax.text(0.04, 0.93, 'No threshold:\ntop 3 files\nalways used', ha='left', va='top', fontsize=6.6,
+                    color=TEXT2, linespacing=1.05)
+        else:
+            ax.axvline(0.96, color=TEXT, linewidth=0.9, linestyle=(0, (3, 2)), zorder=3)
+            ax.text(0.94, fractions[-1], f'Jev answers\n{above:.3f}', ha='right', va='top', fontsize=6.6,
+                    color=TEXT, linespacing=1.05)
+            ax.text(0.04, 0.3, f'Sent to the\nagent: {1 - above:.3f}', ha='left', va='center', fontsize=6.6,
+                    color=TEXT2, linespacing=1.05)
+        ax.set_title(titles[ds], loc='left', fontsize=7.5, fontweight='bold', linespacing=1.1)
+        ax.set_xlabel(xlabels[ds], fontsize=7.5)
         ax.grid(True, axis='y', which='major', color=GRID, linewidth=0.6, zorder=0)
         ax.tick_params(which='both', length=0)
         for side in ('top', 'right'):
             ax.spines[side].set_visible(False)
-    axes[0].set_ylabel('Fraction of test cases')
+    axes[0].set_ylabel('Fraction of Jev decisions')
     fig.tight_layout(w_pad=1.0)
     fig.savefig(OUT / 'jev_scores.pdf', bbox_inches='tight')
     fig.savefig(OUT / 'jev_scores.png', dpi=200, bbox_inches='tight')
@@ -278,60 +291,43 @@ def point(points, series, method):
 # (with Jev) or 'mid' (arrow midpoint). name: (anchor, dx, dy, ha); saving: (anchor, dx, dy).
 LAYOUT = {
     'cost': {'clinc150': dict(name=('base', 7, 0, 'left'), saving=('mid', 0, 7)),
-             'clinc150_luna': dict(name=('moved', -7, 0, 'right'), saving=('base', 16, 9)),
-             'banking77': dict(name=('base', 7, 0, 'left'), saving=('base', 7, -10)),
-             'banking77_luna': dict(name=('base', 7, -5, 'left'), saving=('mid', -8, -13)),
+             'clinc150_luna': dict(name=('moved', -7, 0, 'right'), saving=('moved', 0, 11)),
+             'banking77': dict(name=('base', 7, 0, 'left'), saving=('mid', -2, 8)),
+             'banking77_luna': dict(name=('base', 7, -4, 'left'), saving=('mid', -8, -11)),
              'verified': dict(name=('mid', 0, -14, 'center'), saving=('mid', 0, 10)),
-             'verified_luna': dict(name=('moved', 0, -11, 'center'), saving=('base', 0, 9))},
+             'verified_luna': dict(name=('moved', -7, 0, 'right'), saving=('base', 0, 9))},
     'time': {'clinc150': dict(name=('base', 7, 0, 'left'), saving=('mid', 0, 7)),
-             'clinc150_luna': dict(name=('base', 7, -11, 'left'), saving=('mid', 0, 7)),
-             'banking77': dict(name=('base', 7, 0, 'left'), saving=('mid', -9, -10)),
-             'banking77_luna': dict(name=('base', 7, -13, 'left'), saving=('mid', -8, -10)),
+             'clinc150_luna': dict(name=('base', 34, -32, 'left', 'leader'), saving=('moved', -25, 0)),
+             'banking77': dict(name=('base', 7, 0, 'left'), saving=('moved', -25, 0)),
+             'banking77_luna': dict(name=('base', 0, -13, 'center'), saving=('moved', -25, 0)),
              'verified': dict(name=('mid', 0, -14, 'center'), saving=('mid', 0, 10)),
-             'verified_luna': dict(name=('moved', 0, -11, 'center'), saving=('base', 0, 9))}}
-# 'Jev alone' label offsets in panel (a), per dataset.
-JEV_ALONE_LABEL = {'clinc150': (-6, -6, 'right'), 'banking77': (6, 0, 'left')}
+             'verified_luna': dict(name=('moved', -7, 0, 'right'), saving=('base', 0, 9))}}
 
 
 def plot(points):
     plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 8, 'axes.edgecolor': GRID,
                          'axes.labelcolor': TEXT, 'xtick.color': TEXT2, 'ytick.color': TEXT2,
                          'axes.titlecolor': TEXT, 'axes.titlesize': 9, 'axes.titleweight': 'bold'})
-    # Broken y axis: the upper band keeps the original 82-100% scale for the intent tasks and the Sol
-    # coding agent; the lower band holds the Luna coding agent (65-69% of tasks resolved).
-    fig, grid = plt.subplots(2, 2, figsize=(5.5, 4.75), sharex='col', sharey='row',
-                             gridspec_kw=dict(height_ratios=[3.3, 1.15], hspace=0.08))
-    bands = ((80, 100.5, [80, 85, 90, 95, 100]), (62, 72, [65, 70]))
+    # One linear accuracy axis per panel, from the Luna coding agent (65-69% resolved) to 100%.
+    fig, axes = plt.subplots(1, 2, figsize=(5.5, 5.6), sharey=True)
     panels = (('cost', 'Cost per item (USD, log scale)', '(a) Accuracy vs cost', usd, (3e-5, 0.3), '← cheaper'),
-              ('time', 'Median time per item (log scale)', '(b) Accuracy vs speed', seconds, (0.1, 100), '← faster'))
-
-    def band(y):
-        return 0 if y >= bands[0][0] else 1
-
-    for col, (key, xlabel, title, fmt, xlim, hint) in enumerate(panels):
-        top, bottom = grid[0][col], grid[1][col]
-        for row, ax in enumerate((top, bottom)):
-            ax.set_xscale('log')
-            ax.set_xlim(*xlim)
-            ax.set_ylim(*bands[row][:2])
-            ax.set_yticks(bands[row][2])
-            ax.grid(True, which='major', color=GRID, linewidth=0.6, linestyle='-')
-            ax.set_axisbelow(True)
-            ax.xaxis.set_major_locator(LogLocator(base=10))
-            ax.xaxis.set_major_formatter(FuncFormatter(fmt))
-            ax.xaxis.set_minor_formatter(NullFormatter())
-            ax.tick_params(which='both', length=0)
-            for side in ('top', 'right'):
-                ax.spines[side].set_visible(False)
-        top.spines['bottom'].set_visible(False)
-        top.tick_params(labelbottom=False)
-        # Break marks on the y axis between the two bands.
-        for ax, y in ((top, 0), (bottom, 1)):
-            ax.plot([-0.012, 0.012], [y - 0.012 * (1 if y else -1), y + 0.012 * (1 if y else -1)],
-                    transform=ax.transAxes, color=TEXT2, linewidth=0.8, clip_on=False)
-        bottom.set_xlabel(xlabel)
-        top.set_title(title, loc='left')
-        bottom.text(0.01, 0.04, hint, transform=bottom.transAxes, fontsize=7, color=TEXT2, ha='left', va='bottom')
+              ('time', 'Median time per item (log scale)', '(b) Accuracy vs speed', seconds, (0.04, 100), '← faster'))
+    for ax, (key, xlabel, title, fmt, xlim, hint) in zip(axes, panels):
+        ax.set_xscale('log')
+        ax.set_xlim(*xlim)
+        ax.set_ylim(63.5, 100.5)
+        ax.set_yticks(range(65, 101, 5))
+        ax.grid(True, which='major', color=GRID, linewidth=0.6, linestyle='-')
+        ax.set_axisbelow(True)
+        ax.xaxis.set_major_locator(LogLocator(base=10))
+        ax.xaxis.set_major_formatter(FuncFormatter(fmt))
+        ax.xaxis.set_minor_formatter(NullFormatter())
+        ax.tick_params(which='both', length=0)
+        for side in ('top', 'right'):
+            ax.spines[side].set_visible(False)
+        ax.set_xlabel(xlabel)
+        ax.set_title(title, loc='left')
+        ax.text(0.01, 0.02, hint, transform=ax.transAxes, fontsize=7, color=TEXT2, ha='left', va='bottom')
         for series, (ds, _, label) in SERIES.items():
             color = DATASETS[ds][2]
             base, moved = point(points, series, 'current'), point(points, series, 'with_jev')
@@ -340,9 +336,6 @@ def plot(points):
             if base is None or moved is None:
                 raise ValueError(f'Missing comparison point for {series}')
             x0, y0, x1, y1 = base[key], 100 * base['accuracy'], moved[key], 100 * moved['accuracy']
-            if band(y0) != band(y1):
-                raise ValueError(f'{series} crosses the axis break')
-            ax = (top, bottom)[band(y0)]
             ax.annotate('', xy=(x1, y1), xytext=(x0, y0), zorder=2,
                         arrowprops=dict(arrowstyle='-|>', color=color, lw=1.5, shrinkA=3.5, shrinkB=4, mutation_scale=10))
             if key == 'cost':
@@ -357,23 +350,17 @@ def plot(points):
             anchor, dx, dy = place['saving']
             ax.annotate(saving, anchors[anchor], xytext=(dx, dy), textcoords='offset points',
                         ha='center', va='center', fontsize=6.8, color=TEXT2)
-            anchor, dx, dy, ha = place['name']
-            at = anchors[anchor]
-            ax.annotate(label, at, xytext=(dx, dy), textcoords='offset points', ha=ha, va='center',
-                        fontsize=7, color=TEXT, fontweight='bold', linespacing=1.0)
-        if key == 'cost':
-            for p in points:
-                if p['method'] == 'jev_alone':
-                    dx, dy, ha = JEV_ALONE_LABEL[p['dataset']]
-                    top.annotate('Jev alone', (p[key], 100 * p['accuracy']), xytext=(dx, dy), textcoords='offset points',
-                                 ha=ha, va='center', fontsize=6.8, color=TEXT2)
+            anchor, dx, dy, ha, *leader = place['name']
+            # A thin leader line where the label cannot sit next to its point.
+            arrow = dict(arrowstyle='-', color=TEXT2, lw=0.6, shrinkA=1, shrinkB=5) if leader else None
+            ax.annotate(label, anchors[anchor], xytext=(dx, dy), textcoords='offset points', ha=ha, va='center',
+                        fontsize=7, color=TEXT, fontweight='bold', linespacing=1.0, arrowprops=arrow)
         for p in points:
             color = DATASETS[p['dataset']][2]
             hollow = SERIES[p['series']][1] == 'luna'
-            (top, bottom)[band(100 * p['accuracy'])].scatter(
-                p[key], 100 * p['accuracy'], s=50 if not hollow else 40, marker=METHODS[p['method']][1],
-                facecolors=SURFACE if hollow else color, edgecolors=color if hollow else SURFACE,
-                linewidths=1.6 if hollow else 1.3, zorder=3)
+            ax.scatter(p[key], 100 * p['accuracy'], s=50 if not hollow else 40, marker=METHODS[p['method']][1],
+                       facecolors=SURFACE if hollow else color, edgecolors=color if hollow else SURFACE,
+                       linewidths=1.6 if hollow else 1.3, zorder=3)
     fig.supylabel('Accuracy (%)  ↑ better', fontsize=8, color=TEXT, x=0.02)
     grey = '#8c8c8c'
     methods = [Line2D([], [], linestyle='none', marker=m, markersize=6.5, markerfacecolor=grey,
@@ -385,9 +372,9 @@ def plot(points):
     # Datasets are named next to their points (colour repeats the name); the legends explain
     # shape (method) and fill (agent model).
     style = dict(loc='lower center', frameon=False, fontsize=7, handletextpad=0.3, columnspacing=1.4, labelcolor=TEXT)
-    fig.legend(handles=methods, ncol=3, bbox_to_anchor=(0.5, 0.035), **style)
+    fig.legend(handles=methods, ncol=2, bbox_to_anchor=(0.5, 0.035), **style)
     fig.legend(handles=agents, ncol=2, bbox_to_anchor=(0.5, -0.005), **style)
-    fig.subplots_adjust(left=0.1, right=0.98, top=0.95, bottom=0.2, wspace=0.12, hspace=0.08)
+    fig.subplots_adjust(left=0.1, right=0.98, top=0.95, bottom=0.2, wspace=0.12)
     OUT.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT / 'cost_speed_accuracy.pdf', bbox_inches='tight')
     fig.savefig(OUT / 'cost_speed_accuracy.png', dpi=200, bbox_inches='tight')
