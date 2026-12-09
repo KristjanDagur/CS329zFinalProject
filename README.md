@@ -1,3 +1,19 @@
+# SWE-bench retrieval-only writer (v4) and reranking study — started December 8, 2026
+
+**Claims.**
+- `SWE-bench Verified v4 retrieval-only writer | Ómar with Claude | omar | 2026-12-08 | dependency: v3 tasks, cache and environment checks, Docker, swebench 5.0.2 | artifact: verified_probe_v4.py, verified_protocol_v4.json, runs/verified-v4`
+- `Reranking study rerank-v1 | Ómar with Claude | omar | 2026-12-08 | dependency: pinned SWE-bench/Lite/Verified, Loc-Bench V1 and BRIGHT rows, local CodeRankEmbed and bge-reranker-base | artifact: rerank_study.py, rerank_protocol.json, .runtime/rerank`
+
+**Why.** v3 left the file-selection question open in the agent. With full search tools (normal writer) every file source tied, and with only three preselected files (restricted writer) Jev beat BM25 75 vs 55 but the setting was harsh. v4 keeps full read and edit access but removes glob, grep, list and directory listings, so the explore call is the writer's only way to find files. The reranking study asks whether Jev keeps the right file when it reorders 25–100 candidates from a whole repository, on far more issues than 99.
+
+**Design (frozen before paid collection).**
+- **v4** ([`verified_protocol_v4.json`](verified_protocol_v4.json)): the same 99 Verified tasks, Sol and Luna, four conditions behind the explore call (native explorer, BM25 → Jev, BM25, oracle): 792 runs over six lanes, one rollout. Primary test: Jev vs BM25 on tasks resolved (exact McNemar), per model. Hard cap $45 in one file-locked ledger shared by all lanes. Smoke `v4smoke2` (24 runs, three disjoint tasks) cost $1.06 with zero errors, fallbacks or timeouts. It projects to about $35. `v4smoke1` was stopped because the read tool still listed directories, which the final rule now blocks.
+- **Reranking** ([`rerank_protocol.json`](rerank_protocol.json)): SWE-bench test (2,294; Lite and Verified as subsets), Loc-Bench V1 (560) and BRIGHT LeetCode and Pony (254). BM25 and CodeRankEmbed pools of 25/50/100 are reranked by Jev, bge-reranker-base, Luna (BM25 top 50) and Sol (BM25 top 50, Lite). Primary test: SWE-bench test, BM25 top 50, hit@5 of Jev vs BM25 order (exact McNemar). Hard cap $45, projected about $34, with a 25-issue paid pilot first.
+
+**Checks.** `test_verified_probe_v4.py` and `test_rerank_study.py` pass offline. An offline OpenCode probe with a scripted model confirmed that the retrieval writer cannot glob, grep, list or read a directory, while file reads still work.
+
+**Exact next action.** Collect both studies, then run `verified_v4_analysis.py` / `rerank_study.py analyze`. Budget left on the key before collection: $103.80.
+
 # SWE-bench Verified v3 in the final report — December 8, 2026
 
 **Status.** Ómar with Claude merged `main` into `omar` (only `README.md` conflicted; both sections are kept) and put the v3 study into the [final report](report/final_report.tex) ([PDF](report/final_report.pdf)). No model calls or credits were used.
