@@ -2367,11 +2367,39 @@ body:hover .colloquium-present {
 .slide table { width: auto !important; }
 .slide { font-size: 26px; }
 
+/* Larger, centred tables (revision 2) */
+.slide table { font-size: 31px; margin: 0.9em auto 0 auto; }
+.slide th, .slide td { padding: 13px 34px; }
+.slide p.note, .slide p.sub { text-align: center; }
+.slide p.note { font-size: 22px; margin-top: 1.1em; }
+.slide p.sub { font-size: 25px; color: #333; margin: 0.2em 0 0; }
+.slide .center-img { text-align: center; }
+.slide .center-img img { max-height: 340px; width: auto; }
+
+/* revision 2b */
+.slide table { font-size: 34px; }
+.slide th, .slide td { padding: 15px 36px; }
+.slide table.wide th, .slide table.wide td { padding: 13px 26px; }
+.slide thead tr:first-child th.grp { text-align: center; border-bottom: 1px solid #111; }
+.slide thead tr:first-child th:not(.grp) { border-bottom: none; }
+.slide thead tr + tr th { border-top: none; }
+.slide .center-img { margin-top: 0.6em; }
+.slide .center-img img { max-height: 285px; }
+
+/* revision 2c */
+.slide th, .slide td { white-space: nowrap; padding: 15px 30px; }
+.slide table.wide th, .slide table.wide td { padding: 11px 26px; }
+.slide.intent table { font-size: 29px; margin-top: 0.4em; }
+.slide.intent th, .slide.intent td { padding: 9px 34px; }
+.slide.intent .center-img { margin-top: 0.9em; }
+.slide.intent .center-img img { max-height: 255px; }
+.slide.intent .center-img img { display: block; margin: 0 auto; max-height: 340px; max-width: 100%; }
+
 </style>
 </head>
 <body>
 <div class="colloquium-deck">
-<section class="slide slide--title active" data-index="0" data-colloquium-md="PCEtLSBsYXlvdXQ6IHRpdGxlIC0tPgoKIyBJcyBhbiBFeHBlbnNpdmUgQWdlbnQgQWx3YXlzIHRoZSBXYXkgdG8gR28/CgpDaGVhcCB0eXBlZCBkZWNpc2lvbnMgaW4gdGhlIGxvb3Agb2Ygc3Ryb25nIGFnZW50cwoKS3Jpc3Rqw6FuIERhZ3VyIEVnaWxzc29uLCDDk21hciBJbmdpIEhhbGxkw7Nyc3NvbiwgUmFtaSBSYXRsIE1yYWQKCjwhLS0gbm90ZXM6IEhpIGV2ZXJ5b25lLCBJJ20gS3Jpc3Rqw6FuLCBhbmQgd2l0aCBtZSBhcmUgw5NtYXIgYW5kIFJhbWkuIFRvZGF5IHdlIHdhbnQgdG8gYXNrIHlvdSBhIHNpbXBsZSBxdWVzdGlvbjogZG8geW91IHJlYWxseSBuZWVkIGFuIGV4cGVuc2l2ZSBhZ2VudCBmb3IgZXZlcnkgZGVjaXNpb24/IC0tPg==">
+<section class="slide slide--title active" data-index="0" data-colloquium-md="PCEtLSBsYXlvdXQ6IHRpdGxlIC0tPgoKIyBJcyBhbiBFeHBlbnNpdmUgQWdlbnQgQWx3YXlzIHRoZSBXYXkgdG8gR28/CgpDaGVhcCB0eXBlZCBkZWNpc2lvbnMgaW4gdGhlIGxvb3Agb2Ygc3Ryb25nIGFnZW50cwoKS3Jpc3Rqw6FuIERhZ3VyIEVnaWxzc29uLCDDk21hciBJbmdpIEhhbGxkw7Nyc3NvbiwgUmFtaSBSYXRsIE1yYWQKCjwhLS0gbm90ZXM6IEhpIGV2ZXJ5b25lLCBJJ20gw5NtYXIgYW5kIEltIHJhbWkgYW5kIEtyaXN0asOhbiBpcyBhbHNvIG9uIG91ciB0ZWFtIGJ1dCBzYWRseSBoZSBjb3VsZG50IG1ha2UgaXR0b2RheS4gb3VyIHByb2plY3QgaXMgdGl0bGVkIGlzIGFuIEV4cGVuc2l2ZSBBZ2VudCBhbHdheXMgdGhlIFdheSB0byBnbyAtLT4=">
 <h1>Is an Expensive Agent Always the Way to Go?</h1>
 <div class="slide-content"><p>Cheap typed decisions in the loop of strong agents</p>
 <p>Kristján Dagur Egilsson, Ómar Ingi Halldórsson, Rami Ratl Mrad</p>
@@ -2379,7 +2407,7 @@ body:hover .colloquium-present {
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">1</span></div></div>
 </section>
 
-<section class="slide slide--content" data-index="1" data-colloquium-md="IyMgTW90aXZhdGlvbgoKLSBBZ2VudHMgc2VuZCBhbG1vc3QgZXZlcnkgZGVjaXNpb24gdG8gYSBmcm9udGllciBtb2RlbCwgaW5jbHVkaW5nIHJvdXRpbmUgb25lcwogIC0gd2hpY2ggZmlsZSB0byBvcGVuLCB3aGljaCBpbnRlbnQgYSBxdWVyeSBiZWxvbmdzIHRvCi0gSmV2IHJldHVybnMgYSBwcm9iYWJpbGl0eSBmb3IgZWFjaCBhbnN3ZXIgYXQgYSBmcmFjdGlvbiBvZiB0aGUgY29zdAotIENhbiBKZXYgdGFrZSB0aGUgcm91dGluZSBkZWNpc2lvbnMgYW5kIHBhc3MgdGhlIHJlc3QgdG8gdGhlIGFnZW50IHdpdGhvdXQgbG9zaW5nIGFjY3VyYWN5PwoKPCEtLSBub3RlczogTW9zdCBvZiBhbiBhZ2VudCdzIGRlY2lzaW9ucyBhcmUgc21hbGwsIGxpa2Ugd2hpY2ggZmlsZSB0byBvcGVuIG9yIHdoaWNoIGludGVudCBhIG1lc3NhZ2UgYmVsb25ncyB0bywgYW5kIGV2ZXJ5IG9uZSBnb2VzIHRvIGEgZnJvbnRpZXIgbW9kZWwuIEpldiBpcyBkaWZmZXJlbnQuIEl0J3MgYSB0eXBlZCBkZWNpc2lvbiBtb2RlbCB0aGF0IGdpdmVzIHlvdSBhIHdlbGwgY2FsaWJyYXRlZCBwcm9iYWJpbGl0eSBmb3IgZWFjaCBhbnN3ZXIsIGF0IGEgZnJhY3Rpb24gb2YgdGhlIGNvc3QuIFNvIG91ciBxdWVzdGlvbiB3YXM6IGlmIEpldiB0YWtlcyB0aGUgcm91dGluZSBkZWNpc2lvbnMgYW5kIHRoZSBhZ2VudCBoYW5kbGVzIHRoZSByZXN0LCBkbyB3ZSBzYXZlIGNvc3QgYW5kIHRpbWUgd2l0aG91dCBsb3NpbmcgYWNjdXJhY3k/IC0tPg==">
+<section class="slide slide--content" data-index="1" data-colloquium-md="IyMgTW90aXZhdGlvbgoKLSBBZ2VudHMgc2VuZCBhbG1vc3QgZXZlcnkgZGVjaXNpb24gdG8gYSBmcm9udGllciBtb2RlbCwgaW5jbHVkaW5nIHJvdXRpbmUgb25lcwogIC0gd2hpY2ggZmlsZSB0byBvcGVuLCB3aGljaCBpbnRlbnQgYSBxdWVyeSBiZWxvbmdzIHRvCi0gSmV2IHJldHVybnMgYSBwcm9iYWJpbGl0eSBmb3IgZWFjaCBhbnN3ZXIgYXQgYSBmcmFjdGlvbiBvZiB0aGUgY29zdAotIENhbiBKZXYgdGFrZSB0aGUgcm91dGluZSBkZWNpc2lvbnMgYW5kIHBhc3MgdGhlIHJlc3QgdG8gdGhlIGFnZW50IHdpdGhvdXQgbG9zaW5nIGFjY3VyYWN5PwoKPCEtLSBub3RlczogQSBsb3Qgb2YgYW4gYWdlbnQncyBkZWNpc2lvbnMgYXJlIHRyaXZpYWwsIGxpa2Ugd2hpY2ggZmlsZSB0byBvcGVuIG9yIHdoaWNoIGludGVudCBhIG1lc3NhZ2UgYmVsb25ncyB0bywgYnV0IGRlc3BpdGUgdGhhdCBldmVyeSBkZWNpc2lvbiBnb2VzIHRvIGEgZnJvbnRpZXIgbW9kZWwuIEpldiBpcyBhIHR5cGVkIGRlY2lzaW9uIG1vZGVsIHRoYXQgZ2l2ZXMgeW91IGEgd2VsbCBjYWxpYnJhdGVkIHByb2JhYmlsaXR5IGZvciBlYWNoIGFuc3dlciwgYXQgYSBmcmFjdGlvbiBvZiB0aGUgY29zdCBvZiBMTE0gY2FsbHMuIFNvIG91ciBxdWVzdGlvbiB3YXM6IGlmIEpldiB0YWtlcyB0aGUgcm91dGluZSBkZWNpc2lvbnMgYW5kIHRoZSBhZ2VudCBoYW5kbGVzIHRoZSByZXN0LCBkbyB3ZSBzYXZlIGNvc3QgYW5kIHRpbWUgd2l0aG91dCBsb3NpbmcgYWNjdXJhY3k/IC0tPg==">
 <h2>Motivation</h2>
 <div class="slide-content"><ul>
 <li>Agents send almost every decision to a frontier model, including routine ones
@@ -2394,7 +2422,7 @@ body:hover .colloquium-present {
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">2</span></div></div>
 </section>
 
-<section class="slide slide--content" data-index="2" data-colloquium-md="IyMgU2V0dXAKCjxkaXYgY2xhc3M9ImZsb3ctdGl0bGUiPkNvZGluZyBhZ2VudCAoU1dFLWJlbmNoIFZlcmlmaWVkLCBPcGVuQ29kZSk8L2Rpdj4KPGRpdiBjbGFzcz0iZmxvdyI+PGRpdiBjbGFzcz0iYm94Ij5Jc3N1ZTwvZGl2PjxkaXYgY2xhc3M9ImFycm93Ij7ihpI8L2Rpdj48ZGl2IGNsYXNzPSJib3ggZ29uZSI+RXhwbG9yZXIgc3ViLWFnZW50PHNtYWxsPihzZWNvbmQgU29sIGFnZW50KTwvc21hbGw+PC9kaXY+PGRpdiBjbGFzcz0iYXJyb3ciPuKGkjwvZGl2PjxkaXYgY2xhc3M9ImJveCI+Qk0yNTxzbWFsbD4xMiBmaWxlczwvc21hbGw+PC9kaXY+PGRpdiBjbGFzcz0iYXJyb3ciPuKGkjwvZGl2PjxkaXYgY2xhc3M9ImJveCI+SmV2PHNtYWxsPnNjb3JlcyBlYWNoIGZpbGU8L3NtYWxsPjwvZGl2PjxkaXYgY2xhc3M9ImFycm93Ij7ihpI8L2Rpdj48ZGl2IGNsYXNzPSJib3giPldyaXRlcjxzbWFsbD50b3AgMyBmaWxlcywgcGF0Y2gsIHRlc3RzPC9zbWFsbD48L2Rpdj48L2Rpdj4KCjxkaXYgY2xhc3M9ImZsb3ctdGl0bGUiPkludGVudCBjbGFzc2lmaWNhdGlvbiAoQkFOS0lORzc3LCBDTElOQzE1MCk8L2Rpdj4KPGRpdiBjbGFzcz0iZmxvdyI+PGRpdiBjbGFzcz0iYm94Ij5RdWVyeTwvZGl2PjxkaXYgY2xhc3M9ImFycm93Ij7ihpI8L2Rpdj48ZGl2IGNsYXNzPSJib3giPkpldjxzbWFsbD5sYWJlbCBmcm9tIGZ1bGwgY2F0YWxvZzwvc21hbGw+PC9kaXY+PGRpdiBjbGFzcz0iYXJyb3ciPuKGkjwvZGl2PjxkaXYgY2xhc3M9InNwbGl0Ij48ZGl2IGNsYXNzPSJib3giPnAg4omlIDAuOTY6IHVzZSBKZXYncyBsYWJlbDwvZGl2PjxkaXYgY2xhc3M9ImJveCI+b3RoZXJ3aXNlOiByZXRyaWV2YWwgYWdlbnQ8L2Rpdj48L2Rpdj48L2Rpdj4KCjwhLS0gbm90ZXM6IFdlIHB1dCBKZXYgaW4gdHdvIHBsYWNlcy4gRmlyc3QsIGEgY29kaW5nIGFnZW50LiBOb3JtYWxseSB0aGUgd3JpdGVyIGFza3MgYW4gZXhwbG9yZXIsIHdoaWNoIGlzIGEgc2Vjb25kIFNvbCBhZ2VudCwgdG8gZ28gZmluZCB0aGUgcmlnaHQgZmlsZXMuIFdlIHN3YXAgb3V0IGp1c3QgdGhhdCBzdGVwOiBCTTI1IHB1bGxzIHR3ZWx2ZSBmaWxlcywgSmV2IHNjb3JlcyB0aGVtIGluIG9uZSBjYWxsLCBhbmQgdGhlIHdyaXRlciBnZXRzIHRoZSB0b3AgdGhyZWUuIFNlY29uZCwgaW50ZW50IGNsYXNzaWZpY2F0aW9uLiBKZXYgcGlja3MgYSBsYWJlbCwgYW5kIGlmIGl0J3MgbGVzcyB0aGFuIDk2JSBzdXJlLCB3ZSBoYW5kIHRoZSBxdWVyeSB0byBhIHJldHJpZXZhbCBhZ2VudC4gLS0+">
+<section class="slide slide--content" data-index="2" data-colloquium-md="IyMgU2V0dXAKCjxkaXYgY2xhc3M9ImZsb3ctdGl0bGUiPkNvZGluZyBhZ2VudCAoU1dFLWJlbmNoIFZlcmlmaWVkLCBPcGVuQ29kZSk8L2Rpdj4KPGRpdiBjbGFzcz0iZmxvdyI+PGRpdiBjbGFzcz0iYm94Ij5Jc3N1ZTwvZGl2PjxkaXYgY2xhc3M9ImFycm93Ij7ihpI8L2Rpdj48ZGl2IGNsYXNzPSJib3ggZ29uZSI+RXhwbG9yZXIgc3ViLWFnZW50PHNtYWxsPihzZWNvbmQgU29sIGFnZW50KTwvc21hbGw+PC9kaXY+PGRpdiBjbGFzcz0iYXJyb3ciPuKGkjwvZGl2PjxkaXYgY2xhc3M9ImJveCI+Qk0yNTxzbWFsbD4xMiBmaWxlczwvc21hbGw+PC9kaXY+PGRpdiBjbGFzcz0iYXJyb3ciPuKGkjwvZGl2PjxkaXYgY2xhc3M9ImJveCI+SmV2PHNtYWxsPnNjb3JlcyBlYWNoIGZpbGU8L3NtYWxsPjwvZGl2PjxkaXYgY2xhc3M9ImFycm93Ij7ihpI8L2Rpdj48ZGl2IGNsYXNzPSJib3giPldyaXRlcjxzbWFsbD50b3AgMyBmaWxlcywgcGF0Y2gsIHRlc3RzPC9zbWFsbD48L2Rpdj48L2Rpdj4KCjxkaXYgY2xhc3M9ImZsb3ctdGl0bGUiPkludGVudCBjbGFzc2lmaWNhdGlvbiAoQkFOS0lORzc3LCBDTElOQzE1MCk8L2Rpdj4KPGRpdiBjbGFzcz0iZmxvdyI+PGRpdiBjbGFzcz0iYm94Ij5RdWVyeTwvZGl2PjxkaXYgY2xhc3M9ImFycm93Ij7ihpI8L2Rpdj48ZGl2IGNsYXNzPSJib3giPkpldjxzbWFsbD5sYWJlbCBmcm9tIGZ1bGwgY2F0YWxvZzwvc21hbGw+PC9kaXY+PGRpdiBjbGFzcz0iYXJyb3ciPuKGkjwvZGl2PjxkaXYgY2xhc3M9InNwbGl0Ij48ZGl2IGNsYXNzPSJib3giPnAg4omlIDAuOTY6IHVzZSBKZXYncyBsYWJlbDwvZGl2PjxkaXYgY2xhc3M9ImJveCI+b3RoZXJ3aXNlOiByZXRyaWV2YWwgYWdlbnQ8L2Rpdj48L2Rpdj48L2Rpdj4KCjwhLS0gbm90ZXM6IFdlIHB1dCBKZXYgaW4gdHdvIHBsYWNlcy4gRmlyc3QsIGEgY29kaW5nIGFnZW50LiBXZSB1c2VkIHRoZSBPcGVuY29kZSBoYXJuZXNzIGluIHdoaWNoIHRoZSB3cml0ZXIgYXNrcyBhbiBleHBsb3Jlciwgd2hpY2ggaW4gb3VyIGNhc2UgaXMgYSBzZWNvbmQgU29sIGFnZW50LCB0byBnbyBmaW5kIHRoZSByaWdodCBmaWxlcy4gV2Ugc3dhcCBvdXQgdGhlIHN1YmFnZW50IHdpdGggYSB0b3AgMTIgQk0yNSByZXRyaWV2YWwsIHRoYXQgSmV2IHRoZW4gc2NvcmVzIGluIG9uZSBjYWxsLCBhbmQgdGhlIHdyaXRlciBnZXRzIHRoZSB0b3AgdGhyZWUuIFNlY29uZCwgaW50ZW50IGNsYXNzaWZpY2F0aW9uLiBKZXYgcGlja3MgYSBsYWJlbCwgYW5kIGlmIGl0J3MgbGVzcyB0aGFuIDk2JSBzdXJlLCB3ZSBoYW5kIHRoZSBxdWVyeSB0byBhIHJldHJpZXZhbCBhZ2VudC4gLS0+">
 <h2>Setup</h2>
 <div class="slide-content"><div class="flow-title">Coding agent (SWE-bench Verified, OpenCode)</div>
 <div class="flow"><div class="box">Issue</div><div class="arrow">→</div><div class="box gone">Explorer sub-agent<small>(second Sol agent)</small></div><div class="arrow">→</div><div class="box">BM25<small>12 files</small></div><div class="arrow">→</div><div class="box">Jev<small>scores each file</small></div><div class="arrow">→</div><div class="box">Writer<small>top 3 files, patch, tests</small></div></div>
@@ -2403,7 +2431,7 @@ body:hover .colloquium-present {
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">3</span></div></div>
 </section>
 
-<section class="slide slide--content" data-index="3" data-colloquium-md="IyMgRXZhbHVhdGlvbgoKLSBQYWlyZWQ6IGFsbCBhcm1zIG9uIHRoZSBzYW1lIDEwMCBTV0UtYmVuY2ggVmVyaWZpZWQgdGFza3MgYW5kIGZ1bGwgaW50ZW50IHRlc3Qgc2V0cwotIFRhc2tzLCBwcm9tcHRzIGFuZCB0aGUgMC45NiB0aHJlc2hvbGQgZnJvemVuIGJlZm9yZSBjb2xsZWN0aW9uCi0gVGhyZXNob2xkIHNldCBvbiBCQU5LSU5HNzcgZGV2LCBjZXJ0aWZpZWQgb24gYSBoZWxkLW91dCBzcGxpdCwgcmV1c2VkIG9uIENMSU5DMTUwCi0gQ29udHJvbHM6IEJNMjUgb25seSwgb3JhY2xlIGZpbGVzLCB3cml0ZXIgcmVzdHJpY3RlZCB0byB0aGUgY2hvc2VuIGZpbGVzCi0gVHdvIGFnZW50IG1vZGVscyAoR1BULTYuMSBTb2wsIEdQVC02IEx1bmEpLCBleGFjdCBNY05lbWFyIHRlc3RzCgo8IS0tIG5vdGVzOiBFdmVyeSBjb21wYXJpc29uIGlzIHBhaXJlZCwgb24gdGhlIHNhbWUgMTAwIFNXRS1iZW5jaCBWZXJpZmllZCB0YXNrcyBhbmQgdGhlIGZ1bGwgaW50ZW50IHRlc3Qgc2V0cywgd2l0aCBwcm9tcHRzIGFuZCB0aGUgdGhyZXNob2xkIGZyb3plbiBpbiBhZHZhbmNlLiBXZSBhZGRlZCBjb250cm9scywgcGxhaW4gQk0yNSwgdGhlIHRydWUgZmlsZXMsIGFuZCBhIHdyaXRlciBsb2NrZWQgdG8gaXRzIGZpbGVzLCBhbmQgcmVwZWF0ZWQgaXQgYWxsIHdpdGggYSBzZWNvbmQgbW9kZWwsIEx1bmEuIC0tPg==">
+<section class="slide slide--content" data-index="3" data-colloquium-md="IyMgRXZhbHVhdGlvbgoKLSBQYWlyZWQ6IGFsbCBhcm1zIG9uIHRoZSBzYW1lIDEwMCBTV0UtYmVuY2ggVmVyaWZpZWQgdGFza3MgYW5kIGZ1bGwgaW50ZW50IHRlc3Qgc2V0cwotIFRhc2tzLCBwcm9tcHRzIGFuZCB0aGUgMC45NiB0aHJlc2hvbGQgZnJvemVuIGJlZm9yZSBjb2xsZWN0aW9uCi0gVGhyZXNob2xkIHNldCBvbiBCQU5LSU5HNzcgZGV2LCBjZXJ0aWZpZWQgb24gYSBoZWxkLW91dCBzcGxpdCwgcmV1c2VkIG9uIENMSU5DMTUwCi0gQ29udHJvbHM6IEJNMjUgb25seSwgb3JhY2xlIGZpbGVzLCB3cml0ZXIgcmVzdHJpY3RlZCB0byB0aGUgY2hvc2VuIGZpbGVzCi0gVHdvIGFnZW50IG1vZGVscyAoR1BULTYuMSBTb2wsIEdQVC02IEx1bmEpLCBleGFjdCBNY05lbWFyIHRlc3RzCgo8IS0tIG5vdGVzOiBFdmVyeSBjb21wYXJpc29uIGlzIHBhaXJlZCwgb24gdGhlIHNhbWUgMTAwIFNXRS1iZW5jaCBWZXJpZmllZCB0YXNrcyBhbmQgdGhlIGZ1bGwgaW50ZW50IHRlc3Qgc2V0cywgd2l0aCBwcm9tcHRzIGFuZCB0aGUgdGhyZXNob2xkIGZyb3plbiBpbiBhZHZhbmNlLiBXZSBhZGRlZCBzb21lIGNvbnRyb2xzLCBwbGFpbiBCTTI1LCB0aGUgdHJ1ZSBmaWxlcywgYW5kIGEgd3JpdGVyIGxvY2tlZCB0byBpdHMgZmlsZXMsIGFuZCByZXBlYXRlZCBpdCBhbGwgd2l0aCBhIHNlY29uZCBtb2RlbCwgTHVuYS4gLS0+">
 <h2>Evaluation</h2>
 <div class="slide-content"><ul>
 <li>Paired: all arms on the same 100 SWE-bench Verified tasks and full intent test sets</li>
@@ -2416,63 +2444,34 @@ body:hover .colloquium-present {
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">4</span></div></div>
 </section>
 
-<section class="slide slide--content img-align-center" data-index="4" data-colloquium-md="PCEtLSBjbGFzczogaW1nLWFsaWduLWNlbnRlciAtLT4KCiMjIFJlc3VsdHMgb3ZlcnZpZXcKCiFbXShmaWd1cmVzL2Nvc3Rfc3BlZWRfYWNjdXJhY3kucG5nKQoKPCEtLSBub3RlczogSGVyZSdzIHRoZSB3aG9sZSBzdG9yeS4gRWFjaCBhcnJvdyBnb2VzIGZyb20gYW4gYWdlbnQgYWxvbmUgdG8gdGhlIHNhbWUgYWdlbnQgd2l0aCBKZXYuIEV2ZXJ5IGFycm93IG1vdmVzIGxlZnQsIGNoZWFwZXIgYW5kIGZhc3Rlciwgd2hpbGUgYWNjdXJhY3kgYmFyZWx5IG1vdmVzLiDDk21hciB3aWxsIHdhbGsgeW91IHRocm91Z2ggdGhlIGNvZGluZyByZXN1bHRzLiAtLT4=">
+<section class="slide slide--content img-align-center" data-index="4" data-colloquium-md="PCEtLSBjbGFzczogaW1nLWFsaWduLWNlbnRlciAtLT4KCiMjIFJlc3VsdHMgb3ZlcnZpZXcKCiFbXShmaWd1cmVzL2Nvc3Rfc3BlZWRfYWNjdXJhY3kucG5nKQoKPCEtLSBub3RlczogSGVyZSBhcmUgdGhlIG1haW4gcmVzdWx0cywgRWFjaCBhcnJvdyBnb2VzIGZyb20gYW4gYWdlbnQgYWxvbmUgdG8gdGhlIHNhbWUgYWdlbnQgd2l0aCBKZXYuIEV2ZXJ5IGFycm93IG1vdmVzIGxlZnQgbWVhbmluZyBjaGVhcGVyIGFuZCBmYXN0ZXIsIHdoaWxlIGFjY3VyYWN5IGJhcmVseSBtb3ZlcywgYW5kIHRoaXMgaG9sZHMgb3ZlciBkaWZmZXJlbnQgdGFza3MgYW5kIG1vZGVscy4gLS0+">
 <h2>Results overview</h2>
 <div class="slide-content"><p><img src="figures/cost_speed_accuracy.png" alt="" /></p>
 </div>
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">5</span></div></div>
 </section>
 
-<section class="slide slide--content" data-index="5" data-colloquium-md="IyMgU1dFLWJlbmNoIFZlcmlmaWVkOiBub3JtYWwgd3JpdGVyCgp8IEZpbGUgc291cmNlIHwgU29sIHJlc29sdmVkIHwgU29sICQvdGFzayB8IEx1bmEgcmVzb2x2ZWQgfCBMdW5hICQvdGFzayB8CnwtLS18LS0tfC0tLXwtLS18LS0tfAp8IE5hdGl2ZSBleHBsb3JlciB8IDg0IHwgMC4wOTkgfCA2OSB8IDAuMDA4OCB8CnwgSmV2IHRvcCAzIHwgODUgfCAwLjA1NyB8IDY2IHwgMC4wMDU2IHwKfCBCTTI1IHRvcCAzIHwgODQgfCAwLjA2MCB8IDY4IHwgMC4wMDU1IHwKfCBPcmFjbGUgZmlsZXMgfCA4MyB8IDAuMDU0IHwgNjMgfCAwLjAwNTUgfAoKPHAgY2xhc3M9Im5vdGUiPk91dCBvZiAxMDAgdGFza3MuIEpldiB2cyBuYXRpdmU6IHAgPSAxLjAwIChTb2wpLCBwID0gMC41OCAoTHVuYSkuPC9wPgoKPCEtLSBub3RlczogVGhhbmtzLCBLcmlzdGrDoW4uIFNvIHdpdGggU29sLCBKZXYgc29sdmVkIDg1IHRhc2tzIGFnYWluc3QgODQsIGFuZCBpdCBjb3N0IDQyJSBsZXNzLiBXaXRoIEx1bmEgaXQgd2FzIDY2IGFnYWluc3QgNjksIHdoaWNoIGlzbid0IHNpZ25pZmljYW50LCBhbmQgMzYlIGNoZWFwZXIuIEJ1dCBoZXJlJ3MgdGhlIHN1cnByaXNlOiBwbGFpbiBCTTI1IGRpZCBqdXN0IGFzIHdlbGwuIFRoZSB3cml0ZXIgY2FuIHN0aWxsIHNlYXJjaCB0aGUgcmVwbyBpdHNlbGYsIHNvIHRoZSBzYXZpbmcgY29tZXMgZnJvbSBkcm9wcGluZyB0aGUgZXhwbG9yZXIsIG5vdCBmcm9tIEpldiBiZWluZyBjbGV2ZXIuIC0tPg==">
+<section class="slide slide--content" data-index="5" data-colloquium-md="IyMgU1dFLWJlbmNoIFZlcmlmaWVkOiBub3JtYWwgd3JpdGVyCgo8dGFibGUgY2xhc3M9IndpZGUiPgo8dGhlYWQ+Cjx0cj48dGg+PC90aD48dGggY29sc3Bhbj0iMiIgY2xhc3M9ImdycCI+R1BULTYuMSBTb2w8L3RoPjx0aCBjb2xzcGFuPSIyIiBjbGFzcz0iZ3JwIj5HUFQtNiBMdW5hPC90aD48L3RyPgo8dHI+PHRoPkZpbGUgc291cmNlPC90aD48dGg+cmVzb2x2ZWQ8L3RoPjx0aD4kL3Rhc2s8L3RoPjx0aD5yZXNvbHZlZDwvdGg+PHRoPiQvdGFzazwvdGg+PC90cj4KPC90aGVhZD4KPHRib2R5Pgo8dHI+PHRkPk5hdGl2ZSBleHBsb3JlcjwvdGQ+PHRkPjg0PC90ZD48dGQ+MC4wOTk8L3RkPjx0ZD42OTwvdGQ+PHRkPjAuMDA4ODwvdGQ+PC90cj4KPHRyPjx0ZD5KZXYgdG9wIDM8L3RkPjx0ZD44NTwvdGQ+PHRkPjAuMDU3PC90ZD48dGQ+NjY8L3RkPjx0ZD4wLjAwNTY8L3RkPjwvdHI+Cjx0cj48dGQ+Qk0yNSB0b3AgMzwvdGQ+PHRkPjg0PC90ZD48dGQ+MC4wNjA8L3RkPjx0ZD42ODwvdGQ+PHRkPjAuMDA1NTwvdGQ+PC90cj4KPHRyPjx0ZD5PcmFjbGUgZmlsZXM8L3RkPjx0ZD44MzwvdGQ+PHRkPjAuMDU0PC90ZD48dGQ+NjM8L3RkPjx0ZD4wLjAwNTU8L3RkPjwvdHI+CjwvdGJvZHk+CjwvdGFibGU+Cgo8cCBjbGFzcz0ibm90ZSI+T3V0IG9mIDEwMCB0YXNrcy4gSmV2IHZzIG5hdGl2ZTogcCA9IDEuMDAgKFNvbCksIHAgPSAwLjU4IChMdW5hKS48L3A+Cgo8IS0tIG5vdGVzOiBTbyB3aXRoIFNvbCwgSmV2IHNvbHZlZCA4NSB0YXNrcyBhZ2FpbnN0IDg0LCBhbmQgaXQgY29zdCA0MiUgbGVzcy4gV2l0aCBMdW5hIGl0IHdhcyA2NiBhZ2FpbnN0IDY5LCB3aGljaCBpc24ndCBzaWduaWZpY2FudCwgYW5kIDM2JSBjaGVhcGVyLiBCdXQgcGxhaW4gQk0yNSBkaWQganVzdCBhcyB3ZWxsIHNpbmNlIHRoZSB3cml0ZXIgY2FuIHN0aWxsIHNlYXJjaCB0aGUgcmVwbyBpdHNlbGYsIHNvIHRoZSBzYXZpbmcgY29tZXMgZnJvbSBkcm9wcGluZyB0aGUgZXhwbG9yZXIsIGFuZCBKZXYgZG9lc250IGFkZCBhbnl0aGluZyBiZXlvbmQgQk0yNS4gLS0+">
 <h2>SWE-bench Verified: normal writer</h2>
-<div class="slide-content"><table>
+<div class="slide-content"><table class="wide">
 <thead>
-<tr>
-<th>File source</th>
-<th>Sol resolved</th>
-<th>Sol $/task</th>
-<th>Luna resolved</th>
-<th>Luna $/task</th>
-</tr>
+<tr><th></th><th colspan="2" class="grp">GPT-6.1 Sol</th><th colspan="2" class="grp">GPT-6 Luna</th></tr>
+<tr><th>File source</th><th>resolved</th><th>$/task</th><th>resolved</th><th>$/task</th></tr>
 </thead>
 <tbody>
-<tr>
-<td>Native explorer</td>
-<td>84</td>
-<td>0.099</td>
-<td>69</td>
-<td>0.0088</td>
-</tr>
-<tr>
-<td>Jev top 3</td>
-<td>85</td>
-<td>0.057</td>
-<td>66</td>
-<td>0.0056</td>
-</tr>
-<tr>
-<td>BM25 top 3</td>
-<td>84</td>
-<td>0.060</td>
-<td>68</td>
-<td>0.0055</td>
-</tr>
-<tr>
-<td>Oracle files</td>
-<td>83</td>
-<td>0.054</td>
-<td>63</td>
-<td>0.0055</td>
-</tr>
+<tr><td>Native explorer</td><td>84</td><td>0.099</td><td>69</td><td>0.0088</td></tr>
+<tr><td>Jev top 3</td><td>85</td><td>0.057</td><td>66</td><td>0.0056</td></tr>
+<tr><td>BM25 top 3</td><td>84</td><td>0.060</td><td>68</td><td>0.0055</td></tr>
+<tr><td>Oracle files</td><td>83</td><td>0.054</td><td>63</td><td>0.0055</td></tr>
 </tbody>
 </table>
 <p class="note">Out of 100 tasks. Jev vs native: p = 1.00 (Sol), p = 0.58 (Luna).</p></div>
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">6</span></div></div>
 </section>
 
-<section class="slide slide--content" data-index="6" data-colloquium-md="IyMgU1dFLWJlbmNoIFZlcmlmaWVkOiByZXN0cmljdGVkIHdyaXRlcgoKV3JpdGVyIG1heSBvbmx5IG9wZW4gdGhlIHRocmVlIHNlbGVjdGVkIGZpbGVzCgp8IEZpbGUgc291cmNlIHwgQ29udGFpbnMgYSBmaXhlZCBmaWxlIHwgU29sIHJlc29sdmVkIHwgTHVuYSByZXNvbHZlZCB8CnwtLS18LS0tfC0tLXwtLS18CnwgQk0yNSB0b3AgMyB8IDYzJSB8IDU2IHwgNDAgfAp8IEpldiB0b3AgMyB8IDg1JSB8IDc2IHwgNTggfAp8IE9yYWNsZSBmaWxlcyB8IDEwMCUgfCA4NCB8IDY4IHwKCjxwIGNsYXNzPSJub3RlIj5KZXYgdnMgQk0yNTogcCAmbHQ7IDAuMDAxIGZvciBib3RoIG1vZGVscy48L3A+Cgo8IS0tIG5vdGVzOiBTbyB3aGVuIGRvZXMgdGhlIGNob2ljZSBtYXR0ZXI/IFdlIGxvY2tlZCB0aGUgd3JpdGVyIHRvIHRoZSB0aHJlZSBmaWxlcyBpdCB3YXMgZ2l2ZW4uIE5vdyBKZXYncyBmaWxlcyBzb2x2ZWQgNzYgdGFza3MsIGFuZCBCTTI1J3Mgb25seSA1Ni4gVHdlbnR5LW9uZSB0YXNrcyB3ZXJlIHNvbHZlZCBvbmx5IHdpdGggSmV2LCBhbmQganVzdCBvbmUgb25seSB3aXRoIEJNMjUuIEx1bmEgdGVsbHMgdGhlIHNhbWUgc3RvcnksIDU4IGFnYWluc3QgNDAuIEFuZCB0aGUgdHJ1ZSBmaWxlcyBnZXQgeW91IHRvIDg0LiAtLT4=">
+<section class="slide slide--content" data-index="6" data-colloquium-md="IyMgU1dFLWJlbmNoIFZlcmlmaWVkOiByZXN0cmljdGVkIHdyaXRlcgoKPHAgY2xhc3M9InN1YiI+V3JpdGVyIG1heSBvbmx5IG9wZW4gdGhlIHRocmVlIHNlbGVjdGVkIGZpbGVzPC9wPgoKfCBGaWxlIHNvdXJjZSB8IENvbnRhaW5zIGEgZml4ZWQgZmlsZSB8IFNvbCByZXNvbHZlZCB8IEx1bmEgcmVzb2x2ZWQgfAp8LS0tfC0tLXwtLS18LS0tfAp8IEJNMjUgdG9wIDMgfCA2MyUgfCA1NiB8IDQwIHwKfCBKZXYgdG9wIDMgfCA4NSUgfCA3NiB8IDU4IHwKfCBPcmFjbGUgZmlsZXMgfCAxMDAlIHwgODQgfCA2OCB8Cgo8cCBjbGFzcz0ibm90ZSI+SmV2IHZzIEJNMjU6IHAgJmx0OyAwLjAwMSBmb3IgYm90aCBtb2RlbHMuPC9wPgoKPCEtLSBub3RlczogV2UgY2FuIGhvd2V2ZXIgc2VlIGEgZGlmZmVyZW5jZSB3aGVuIHdlIGxvY2sgdGhlIHdyaXRlciB0byB0aGUgdGhyZWUgZmlsZXMgaXQgd2FzIGdpdmVuLiBOb3cgSmV2J3MgZmlsZXMgc29sdmVkIDc2IHRhc2tzLCBhbmQgQk0yNSdzIG9ubHkgNTYgYW5kIEx1bmEgdGVsbHMgdGhlIHNhbWUgc3RvcnksIDU4IGFnYWluc3QgNDAuIEFuZCB0aGUgdHJ1ZSBmaWxlcyBnZXQgeW91IHRvIDg0IGFuZCA2OCByZXNwZWN0aXZlbHkuIC0tPg==">
 <h2>SWE-bench Verified: restricted writer</h2>
-<div class="slide-content"><p>Writer may only open the three selected files</p>
+<div class="slide-content"><p class="sub">Writer may only open the three selected files</p>
 <table>
 <thead>
 <tr>
@@ -2507,9 +2506,9 @@ body:hover .colloquium-present {
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">7</span></div></div>
 </section>
 
-<section class="slide slide--content" data-index="7" data-colloquium-md="IyMgRmlsZSByZXJhbmtpbmcgd2l0aG91dCBhbiBhZ2VudAoKQk0yNSB0b3AgNTAg4oaSIHJlb3JkZXIg4oaSIGlzIGEgY2hhbmdlZCBmaWxlIGluIHRoZSB0b3AgNT8gKGhpdEA1LCAlKQoKfCBEYXRhc2V0IHwgSXNzdWVzIHwgQk0yNSBvcmRlciB8IEpldiB8IEx1bmEgfCBTb2wgfAp8LS0tfC0tLXwtLS18LS0tfC0tLXwtLS18CnwgU1dFLWJlbmNoIHRlc3QgfCAyLDI5MiB8IDY3LjggfCA5Mi4wIHwgOTIuOCB8IOKAkyB8CnwgU1dFLWJlbmNoIExpdGUgfCAzMDAgfCA2Ny4wIHwgODguMyB8IDg5LjcgfCA5MC4zIHwKfCBMb2MtQmVuY2ggfCA1NTAgfCA2NC43IHwgODcuMSB8IDg4LjIgfCDigJMgfAoKPHAgY2xhc3M9Im5vdGUiPkNvc3QgcGVyIGNhbGw6IEpldiAkMC4wMDA4LCBMdW5hICQwLjAwMjMsIFNvbCAkMC4wNDQuIE1lZGlhbiBsYXRlbmN5OiAwLjQgcywgMi44IHMsIDcuMSBzLjwvcD4KCjwhLS0gbm90ZXM6IFRvIGNoZWNrIHRoYXQgYXQgc2NhbGUsIHdlIGRyb3BwZWQgdGhlIGFnZW50IGFuZCByZXJhbmtlZCBCTTI1J3MgdG9wIGZpZnR5IGZpbGVzIG9uIGFsbCAyLDI5MiBTV0UtYmVuY2ggaXNzdWVzLiBKZXYgZ2V0cyBhIGNvcnJlY3QgZmlsZSBpbnRvIGl0cyB0b3AgZml2ZSA5MiUgb2YgdGhlIHRpbWUsIGNvbXBhcmVkIHdpdGggNjglIGZvciBCTTI1LiBMdW5hIGFuZCBTb2wgZG8gb25lIHRvIHR3byBwb2ludHMgYmV0dGVyLCBidXQgdGhleSBjb3N0IHRocmVlIGFuZCBmaWZ0eSB0aW1lcyBtb3JlLiBSYW1pLCBvdmVyIHRvIHlvdS4gLS0+">
+<section class="slide slide--content" data-index="7" data-colloquium-md="IyMgRmlsZSByZXJhbmtpbmcgd2l0aG91dCBhbiBhZ2VudAoKPHAgY2xhc3M9InN1YiI+Qk0yNSB0b3AgNTAg4oaSIHJlb3JkZXIg4oaSIGlzIGEgY2hhbmdlZCBmaWxlIGluIHRoZSB0b3AgNT8gKGhpdEA1LCAlKTwvcD4KCnwgRGF0YXNldCB8IElzc3VlcyB8IEJNMjUgb3JkZXIgfCBKZXYgfCBMdW5hIHwgU29sIHwKfC0tLXwtLS18LS0tfC0tLXwtLS18LS0tfAp8IFNXRS1iZW5jaCB0ZXN0IHwgMiwyOTIgfCA2Ny44IHwgOTIuMCB8IDkyLjggfCDigJMgfAp8IFNXRS1iZW5jaCBMaXRlIHwgMzAwIHwgNjcuMCB8IDg4LjMgfCA4OS43IHwgOTAuMyB8CnwgTG9jLUJlbmNoIHwgNTUwIHwgNjQuNyB8IDg3LjEgfCA4OC4yIHwg4oCTIHwKCjxwIGNsYXNzPSJub3RlIj5Db3N0IHBlciBjYWxsOiBKZXYgJDAuMDAwOCwgTHVuYSAkMC4wMDIzLCBTb2wgJDAuMDQ0LiBNZWRpYW4gbGF0ZW5jeTogMC40IHMsIDIuOCBzLCA3LjEgcy48L3A+Cgo8IS0tIG5vdGVzOiBUbyBjaGVjayB0aGUgZmlsZSByZXRyaXZhbCBhZ2FpbnN0IGdyb3VuZCB0cnV0aCBhdCBzY2FsZSwgd2UgZHJvcHBlZCB0aGUgYWdlbnQgYW5kIHJlcmFua2VkIEJNMjUncyB0b3AgZmlmdHkgZmlsZXMgb24gYWxsIDIsMjkyIFNXRS1iZW5jaCBpc3N1ZXMgYXMgd2VsbCBhcyBMb2MtYmVuY2ggYSBiZW5jaG1hcmsgdGhhdCBpcyBzcGVjaWFsaXplZCBmb3IgZmlsZSBsb2NhbGl6YXRpb24uICBKZXYgZ2V0cyBhIGNvcnJlY3QgZmlsZSBpbnRvIGl0cyB0b3AgZml2ZSA5MiUgIG9mIHRoZSB0aW1lIG9uIHN3ZWJlbmNoIGFuZCA4NyAlIG9uIExvY2JlbmNoLiwgY29tcGFyZWQgd2l0aCA2OCUgZm9yIEJNMjUuIEx1bmEgYW5kIFNvbCBkbyBvbmUgdG8gdHdvIHBvaW50cyBiZXR0ZXIsIGJ1dCB0aGV5IGNvc3QgdGhyZWUgYW5kIGZpZnR5IHRpbWVzIG1vcmUgYW5kIGFyZSA2IC0xOCB0aW1lcyBzbG93ZXIuIC0tPg==">
 <h2>File reranking without an agent</h2>
-<div class="slide-content"><p>BM25 top 50 → reorder → is a changed file in the top 5? (hit@5, %)</p>
+<div class="slide-content"><p class="sub">BM25 top 50 → reorder → is a changed file in the top 5? (hit@5, %)</p>
 <table>
 <thead>
 <tr>
@@ -2552,16 +2551,16 @@ body:hover .colloquium-present {
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">8</span></div></div>
 </section>
 
-<section class="slide slide--content img-align-center" data-index="8" data-colloquium-md="PCEtLSBjbGFzczogaW1nLWFsaWduLWNlbnRlciAtLT4KCiMjIEpldidzIGNvbmZpZGVuY2Ugc2NvcmVzCgohW10oZmlndXJlcy9qZXZfc2NvcmVzLnBuZykKCjwhLS0gbm90ZXM6IFRoYW5rcy4gVGhpcyBpcyBob3cgY29uZmlkZW50IEpldiBpcy4gVGhlIGRhc2hlZCBsaW5lIGlzIG91ciAwLjk2IHRocmVzaG9sZC4gT24gQ0xJTkMxNTAsIDc3JSBvZiBxdWVyaWVzIGFyZSBhYm92ZSBpdC4gQkFOS0lORzc3IGhhcyBhIGxvbmdlciB0YWlsLCBzbyA2MSUgbWFrZSBpdCBhbmQgdGhlIHJlc3QgZ28gdG8gdGhlIGFnZW50LiBBbmQgb24gdGhlIHJpZ2h0LCBmb3IgU1dFLWJlbmNoLCB3ZSBhbHdheXMgdGFrZSB0aGUgdG9wIHRocmVlIGZpbGVzLCBzbyB0aGVyZSdzIG5vIHRocmVzaG9sZDsgdGhlIGJlc3QgZmlsZSB1c3VhbGx5IHNjb3JlcyBiZXR3ZWVuIDAuNyBhbmQgMC45NS4gLS0+">
+<section class="slide slide--content img-align-center" data-index="8" data-colloquium-md="PCEtLSBjbGFzczogaW1nLWFsaWduLWNlbnRlciAtLT4KCiMjIEpldidzIGNvbmZpZGVuY2Ugc2NvcmVzCgohW10oZmlndXJlcy9qZXZfc2NvcmVzLnBuZykKCjwhLS0gbm90ZXM6IEhlcmUgd2Ugc2VlIEpldsK0cyBjb25maWRlbmNlIHNjb3JlcyBhY3Jvc3MgdGhlIHRhc2tzLiBUaGUgdGhyZXNob2xkIGlzIGF0IC45NiBhbmQgT24gQ0xJTkMxNTAsIDc3JSBvZiBxdWVyaWVzIGFyZSBhYm92ZSBpdC4gQkFOS0lORzc3IGhhcyBhIGxvbmdlciB0YWlsLCBzbyA2MSUgbWFrZSBpdCBhbmQgdGhlIHJlc3QgZ28gdG8gdGhlIGFnZW50LiBBbmQgb24gdGhlIHJpZ2h0LCBmb3IgU1dFLWJlbmNoLCB3ZSBhbHdheXMgdGFrZSB0aGUgdG9wIHRocmVlIGZpbGVzLCBzbyB0aGVyZSdzIG5vIHRocmVzaG9sZCBidXQgdGhlIGJlc3QgZmlsZSB1c3VhbGx5IHNjb3JlcyBiZXR3ZWVuIDAuNyBhbmQgMC45NS4gLS0+">
 <h2>Jev’s confidence scores</h2>
 <div class="slide-content"><p><img src="figures/jev_scores.png" alt="" /></p>
 </div>
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">9</span></div></div>
 </section>
 
-<section class="slide slide--content rows-38-62" data-index="9" data-colloquium-md="PCEtLSBjbGFzczogcm93cy0zOC02MiAtLT4KCiMjIEludGVudCBjbGFzc2lmaWNhdGlvbgoKfCBTb2wgZmFsbGJhY2sgfCBCQU5LSU5HNzcgfCBDTElOQzE1MCB8CnwtLS18LS0tfC0tLXwKfCBDb3N0IHJlZHVjdGlvbiB8IDU5JSB8IDc1JSB8CnwgQWNjdXJhY3kgY2hhbmdlIHwg4oiSMC42OCBwdHMgfCDiiJIwLjA3IHB0cyAobi5zLikgfAoKPT09CgohW10oZmlndXJlcy9qZXZfY292ZXJhZ2UucG5nKQoKPCEtLSBub3RlczogV2hlbiBKZXYgZG9lcyBhbnN3ZXIsIGl0J3MgcmlnaHQgOTYuNyUgb2YgdGhlIHRpbWUgb24gQkFOS0lORzc3IGFuZCA5OS4xJSBvbiBDTElOQzE1MC4gV2l0aCBTb2wgYXMgdGhlIGJhY2t1cCwgdGhhdCBjdXQgY29zdCBieSA1OSUgb24gQkFOS0lORzc3IGZvciBhIGRyb3Agb2YgbGVzcyB0aGFuIG9uZSBwb2ludCwgYW5kIGJ5IDc1JSBvbiBDTElOQzE1MCB3aXRoIG5vIHJlYWwgY2hhbmdlIGluIGFjY3VyYWN5LiAtLT4=">
+<section class="slide slide--content intent" data-index="9" data-colloquium-md="PCEtLSBjbGFzczogaW50ZW50IC0tPgoKIyMgSW50ZW50IGNsYXNzaWZpY2F0aW9uCgp8IFNvbCBmYWxsYmFjayB8IEJBTktJTkc3NyB8IENMSU5DMTUwIHwKfC0tLXwtLS18LS0tfAp8IENvc3QgcmVkdWN0aW9uIHwgNTklIHwgNzUlIHwKfCBBY2N1cmFjeSBjaGFuZ2UgfCDiiJIwLjY4IHB0cyB8IOKIkjAuMDcgcHRzIChuLnMuKSB8Cgo8ZGl2IGNsYXNzPSJjZW50ZXItaW1nIj48aW1nIHNyYz0iZmlndXJlcy9qZXZfY292ZXJhZ2UucG5nIiBhbHQ9IiI+PC9kaXY+Cgo8IS0tIG5vdGVzOiBXaGVuIEpldiBkb2VzIGFuc3dlciwgaXQncyByaWdodCA5Ni43JSBvZiB0aGUgdGltZSBvbiBCQU5LSU5HNzcgYW5kIDk5LjElIG9uIENMSU5DMTUwLiBXaXRoIFNvbCBhcyB0aGUgYmFja3VwLCB0aGF0IGN1dCBjb3N0IGJ5IDU5JSBvbiBCQU5LSU5HNzcgZm9yIGEgZHJvcCBvZiBsZXNzIHRoYW4gb25lIHBvaW50LCBhbmQgYnkgNzUlIG9uIENMSU5DMTUwIHdpdGggbm8gcmVhbCBjaGFuZ2UgaW4gYWNjdXJhY3kuIC0tPg==">
 <h2>Intent classification</h2>
-<div class="slide-content colloquium-rows" style="grid-template-rows: minmax(0, 38fr) minmax(0, 62fr);"><div class="colloquium-row" style="--colloquium-print-row-frac: 0.3800;"><table>
+<div class="slide-content"><table>
 <thead>
 <tr>
 <th>Sol fallback</th>
@@ -2582,20 +2581,19 @@ body:hover .colloquium-present {
 </tr>
 </tbody>
 </table>
-</div><div class="colloquium-row" style="--colloquium-print-row-frac: 0.6200;"><p><img src="figures/jev_coverage.png" alt="" /></p>
-</div></div>
+<div class="center-img"><img src="figures/jev_coverage.png" alt=""></div></div>
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">10</span></div></div>
 </section>
 
-<section class="slide slide--content" data-index="10" data-colloquium-md="IyMgRml4ZWQgcmV0cmlldmFsIG9uIEJBTktJTkc3NyAoZXhwbG9yYXRvcnkpCgp8IFBvbGljeSB8IEFjY3VyYWN5IHwgJC9xdWVyeSB8IE1lZGlhbiBsYXRlbmN5IHwKfC0tLXwtLS18LS0tfC0tLXwKfCBBZGFwdGl2ZSBTb2wgYWdlbnQgfCA5My40JSB8IDAuMDEwOCB8IDUuNSBzIHwKfCBPbmUgU29sIGNhbGwgKyA4IHJldHJpZXZlZCBleGFtcGxlcyB8IDk0LjIlIHwgMC4wMDE0IHwgMS45IHMgfAp8IEpldiArIDggcmV0cmlldmVkIGV4YW1wbGVzIHwgOTEuMyUgfCAwLjAwMDIgfCAwLjQgcyB8Cgo8IS0tIG5vdGVzOiBPbmUgbW9yZSB0aGluZyB3ZSB0cmllZDogYSBzaW5nbGUgU29sIGNhbGwgd2l0aCBlaWdodCByZXRyaWV2ZWQgZXhhbXBsZXMgbWF0Y2hlZCB0aGUgZnVsbCBhZ2VudCdzIGFjY3VyYWN5LCBhdCBhYm91dCBhbiBlaWdodGggb2YgdGhlIGNvc3QuIC0tPg==">
-<h2>Fixed retrieval on BANKING77 (exploratory)</h2>
+<section class="slide slide--content" data-index="10" data-colloquium-md="IyMgRml4ZWQgcmV0cmlldmFsIG9uIEJBTktJTkc3NwoKfCBQb2xpY3kgfCBBY2N1cmFjeSB8ICQvcXVlcnkgfCBMYXRlbmN5IHwKfC0tLXwtLS18LS0tfC0tLXwKfCBBZGFwdGl2ZSBTb2wgYWdlbnQgfCA5My40JSB8IDAuMDEwOCB8IDUuNSBzIHwKfCBPbmUgU29sIGNhbGwgKyA4IHJldHJpZXZlZCBleGFtcGxlcyB8IDk0LjIlIHwgMC4wMDE0IHwgMS45IHMgfAp8IEpldiArIDggcmV0cmlldmVkIGV4YW1wbGVzIHwgOTEuMyUgfCAwLjAwMDIgfCAwLjQgcyB8Cgo8IS0tIG5vdGVzOiBPbmUgbW9yZSB0aGluZyB3ZSB0cmllZCwgYSBzaW5nbGUgU29sIGNhbGwgd2l0aCBlaWdodCByZXRyaWV2ZWQgZXhhbXBsZXMgbWF0Y2hlZCB0aGUgZnVsbCBhZ2VudCdzIGFjY3VyYWN5LCBhdCBhYm91dCBhbiBlaWdodGggb2YgdGhlIGNvc3QsIGJ1dCBpcyBzdGlsbCBhYm91dCAxMCB0aW1lcyBtb3JlIGV4cGVuc2l2ZSBhbmQgNSB0aW1lcyBzbG93ZXIgdGhhbiBKZXYuIC0tPg==">
+<h2>Fixed retrieval on BANKING77</h2>
 <div class="slide-content"><table>
 <thead>
 <tr>
 <th>Policy</th>
 <th>Accuracy</th>
 <th>$/query</th>
-<th>Median latency</th>
+<th>Latency</th>
 </tr>
 </thead>
 <tbody>
@@ -2623,22 +2621,20 @@ body:hover .colloquium-present {
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">11</span></div></div>
 </section>
 
-<section class="slide slide--content" data-index="11" data-colloquium-md="IyMgU3VtbWFyeQoKLSBMYXJnZXN0IHNhdmluZ3Mgd2hlcmUgSmV2IHJlcGxhY2VkIGEgd2hvbGUgZ2VuZXJhdGl2ZSBzdGVwCi0gRmlsZSBjaG9pY2UgbWF0dGVyZWQgb25seSB3aGVuIHRoZSB3cml0ZXIgd2FzIHJlc3RyaWN0ZWQgdG8gaXQKLSBUaGUgMC45NiBnYXRlIHRyYW5zZmVycmVkIHRvIENMSU5DMTUwIGFuZCB0byBMdW5hCi0gTGltaXRhdGlvbnM6IGNlcnRpZmljYXRpb24gYm91bmQgNS4xNiUgKHRhcmdldCA1JSksIG9uZSByb2xsb3V0IHBlciB0YXNrLCBwdWJsaWMgYmVuY2htYXJrcwoKPCEtLSBub3RlczogU28sIHRha2Vhd2F5cy4gSmV2IHNhdmVzIHRoZSBtb3N0IHdoZW4gaXQgcmVwbGFjZXMgYSB3aG9sZSBnZW5lcmF0aXZlIHN0ZXAuIEl0cyBmaWxlIGNob2ljZSBvbmx5IG1hdHRlcnMgd2hlbiB0aGUgYWdlbnQgaGFzIHRvIHRydXN0IGl0LCBhbmQgdGhlcmUgaXQncyB3aXRoaW4gdHdvIHBvaW50cyBvZiBhbiBMTE0gcmVyYW5rZXIuIEFuZCB0aGUgMC45NiB0aHJlc2hvbGQgY2FycmllZCBvdmVyIHRvIGEgbmV3IGRhdGFzZXQgYW5kIGEgbmV3IG1vZGVsLiBUaGUgbGltaXRzOiBvdXIgY2VydGlmaWNhdGlvbiBib3VuZCB3YXMgNS4xNiUsIGp1c3QgYWJvdmUgb3VyIDUlIHRhcmdldCwgYW5kIHdlIHJhbiBvbmUgcm9sbG91dCBwZXIgdGFzay4gLS0+">
+<section class="slide slide--content" data-index="11" data-colloquium-md="IyMgU3VtbWFyeQoKLSBMYXJnZXN0IHNhdmluZ3Mgd2hlcmUgSmV2IHJlcGxhY2VkIGEgd2hvbGUgZ2VuZXJhdGl2ZSBzdGVwCi0gRmlsZSBjaG9pY2UgbWF0dGVyZWQgb25seSB3aGVuIHRoZSB3cml0ZXIgd2FzIHJlc3RyaWN0ZWQgdG8gaXQ7IHRoZXJlIEpldiBpcyB3aXRoaW4gMiBwb2ludHMgb2YgYW4gTExNIHJlcmFua2VyCi0gVGhlIDAuOTYgZ2F0ZSB0cmFuc2ZlcnJlZCB0byBDTElOQzE1MCBhbmQgdG8gTHVuYQotIExpbWl0YXRpb246IHRoZSBjb2RpbmctYWdlbnQgZnJhbWluZyBpcyBzb21ld2hhdCBjb250cml2ZWQ7IEpldidzIGFkdmFudGFnZSBvdmVyIEJNMjUgb25seSBzaG93cyB3aGVuIHRoZSB3cml0ZXIgaXMgcmVzdHJpY3RlZAoKPCEtLSBub3RlczogVG8gc3VtIGl0IHVwLCBKZXYgc2F2ZXMgdGhlIG1vc3Qgd2hlbiBpdCByZXBsYWNlcyBhIHdob2xlIGdlbmVyYXRpdmUgc3RlcC4gSXRzIGZpbGUgY2hvaWNlIG9ubHkgbWF0dGVycyB3aGVuIHRoZSBhZ2VudCBoYXMgdG8gdHJ1c3QgaXQsIGFuZCB0aGVyZSBpdCdzIHdpdGhpbiB0d28gcG9pbnRzIG9mIGFuIExMTSByZXJhbmtlci4gVGhlIDAuOTYgdGhyZXNob2xkIGNhcnJpZWQgb3ZlciB0byBhIG5ldyBkYXRhc2V0IGFuZCBhIG5ldyBtb2RlbC4gVGhlIG1haW4gbGltaXQgaXMgdGhlIHNvbWV3aGF0IGNvbnRyaXZlZCBjb2RpbmcgYWdlbnQgZnJhbWluZywgd2hlcmUgSmV2wrRzIGFkdmFuZ3RhZ2VzIHRvIEJNMjUgb25seSBzaG93IHVwIHdoZW4gdGhlIGFnZW50IGlzIHJlc3RyaWN0ZWQuIC0tPg==">
 <h2>Summary</h2>
 <div class="slide-content"><ul>
 <li>Largest savings where Jev replaced a whole generative step</li>
-<li>File choice mattered only when the writer was restricted to it</li>
+<li>File choice mattered only when the writer was restricted to it; there Jev is within 2 points of an LLM reranker</li>
 <li>The 0.96 gate transferred to CLINC150 and to Luna</li>
-<li>Limitations: certification bound 5.16% (target 5%), one rollout per task, public benchmarks</li>
+<li>Limitation: the coding-agent framing is somewhat contrived; Jev’s advantage over BM25 only shows when the writer is restricted</li>
 </ul>
 </div>
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">12</span></div></div>
 </section>
 
-<section class="slide slide--section-break" data-index="12" data-colloquium-md="PCEtLSBsYXlvdXQ6IHNlY3Rpb24tYnJlYWsgLS0+Cgo8IS0tIGNoYXB0ZXI6IG5vbmUgLS0+CgojIyBRdWVzdGlvbnM/CgpnaXRodWIuY29tL0tyaXN0amFuRGFndXIvQ1MzMjl6RmluYWxQcm9qZWN0Cgo8IS0tIG5vdGVzOiBUaGF0J3Mgb3VyIHRhbGssIHRoYW5rIHlvdS4gTm93IHdlJ2xsIHNob3cgeW91IGEgcXVpY2sgZGVtbywgYW5kIGFmdGVyIHRoYXQgd2UncmUgaGFwcHkgdG8gdGFrZSB5b3VyIHF1ZXN0aW9ucy4gLS0+">
+<section class="slide slide--section-break" data-index="12" data-colloquium-md="PCEtLSBsYXlvdXQ6IHNlY3Rpb24tYnJlYWsgLS0+Cgo8IS0tIGNoYXB0ZXI6IG5vbmUgLS0+CgojIyBRdWVzdGlvbnM/Cgo8IS0tIG5vdGVzOiBUaGF0J3Mgb3VyIHRhbGssIHRoYW5rIHlvdS4gTm93IHdlJ2xsIHNob3cgeW91IGEgcXVpY2sgZGVtbywgYW5kIGFmdGVyIHRoYXQgd2UncmUgaGFwcHkgdG8gdGFrZSB5b3VyIHF1ZXN0aW9ucy4gLS0+">
 <h2>Questions?</h2>
-<div class="slide-content"><p>github.com/KristjanDagur/CS329zFinalProject</p>
-</div>
 <div class="colloquium-footer"><div class="colloquium-footer-left">CS329Z Final Project</div><div class="colloquium-footer-center"></div><div class="colloquium-footer-right colloquium-footer-nav"><span class="colloquium-counter">13</span></div></div>
 </section>
 </div>
