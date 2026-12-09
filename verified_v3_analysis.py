@@ -1,13 +1,16 @@
 """Analysis of the SWE-bench Verified v3 evaluation, following the frozen plan in verified_protocol_v3.json.
 
-Reads runs/verified-v3/*/result.json and writes verified_v3_evidence.json, the report macros in
-report/verified_v3_results.tex and a readable summary on stdout. Comparisons are paired by task over tasks where both runs completed. Per the
+Reads runs/verified-v3/*/result.json plus the amendment's replacement task
+(verified_protocol_v3_replacement.json, runs/verified-v3-replacement) and writes verified_v3_evidence.json
+(100 tasks), the report macros in report/verified_v3_results.tex and a readable summary on stdout.
+With --original it reproduces the frozen 99-task analysis into verified_v3_evidence_99.json only. Comparisons are paired by task over tasks where both runs completed. Per the
 frozen failure policy every completed run counts: empty patches, timeouts and forbidden changes
 are unresolved, never excluded.
 
-    uv run --no-project --python 3.12 --with scipy python verified_v3_analysis.py
+    uv run --no-project --python 3.12 --with scipy python verified_v3_analysis.py [--original]
 """
 import collections
+import sys
 import json
 import math
 import random
@@ -19,14 +22,18 @@ from scipy import stats
 ROOT = Path(__file__).resolve().parent
 PROTOCOL = json.loads((ROOT / 'verified_protocol_v3.json').read_text())
 RUNS = ROOT / PROTOCOL['runs_dir']
-TASKS = {r['instance_id']: r for r in json.loads((ROOT / PROTOCOL['cache_dir'] / 'tasks.json').read_text())}
+AMENDMENT = json.loads((ROOT / 'verified_protocol_v3_replacement.json').read_text())
+ORIGINAL = '--original' in sys.argv[1:]
+TASKS = {r['instance_id']: r for cache in (PROTOCOL['cache_dir'], AMENDMENT['cache_dir'])
+         for r in json.loads((ROOT / cache / 'tasks.json').read_text())}
 SETS = list(PROTOCOL['model_sets'])
 BOOT_N, BOOT_SEED = 2000, 'cs329z-v3'
 
 
 def load():
     runs = {}
-    for p in sorted(RUNS.glob(f"{PROTOCOL['run_prefix']}-*/result.json")):
+    dirs = [RUNS] if ORIGINAL else [RUNS, ROOT / AMENDMENT['runs_dir']]
+    for p in sorted(q for d in dirs for q in d.glob(f"{PROTOCOL['run_prefix']}-*/result.json")):
         r = json.loads(p.read_text())
         runs[(r['model_set'], r['writer_mode'], r['condition'], r['task'])] = r
     return runs
@@ -183,7 +190,7 @@ def write_tex(ev):
 
 def main():
     runs = load()
-    ev = {'protocol': PROTOCOL['protocol'], 'runs': len(runs),
+    ev = {'protocol': PROTOCOL['protocol'] if ORIGINAL else AMENDMENT['protocol'], 'runs': len(runs),
           'graded': sum(r.get('grading_status') == 'graded' for r in runs.values()),
           'tasks': len({k[3] for k in runs}), 'total_cost_usd': sum(r['accounted_cost_usd'] for r in runs.values()),
           'cells': cell_table(runs), 'primary': [], 'secondary': {'jev_vs_native_normal': [], 'oracle': [],
@@ -201,8 +208,13 @@ def main():
             if c in ('native',) and mode == 'restricted':
                 continue
             ev['secondary']['sol_vs_luna'].append(compare(runs, ('sol', mode, c), ('luna', mode, c), numeric=True))
-    (ROOT / 'verified_v3_evidence.json').write_text(json.dumps(ev, indent=1) + '\n')
-    write_tex(ev)
+    if ORIGINAL:
+        (ROOT / 'verified_v3_evidence_99.json').write_text(json.dumps(ev, indent=1) + '\n')
+    else:
+        ev['amendment'] = {'replaces': 'psf__requests-2317', 'replacement_task': 'psf__requests-5414',
+                           'reason': AMENDMENT['amendment_reason'], 'original_evidence': 'verified_v3_evidence_99.json'}
+        (ROOT / 'verified_v3_evidence.json').write_text(json.dumps(ev, indent=1) + '\n')
+        write_tex(ev)
 
     print(f"{ev['runs']} runs, {ev['graded']} graded, {ev['tasks']} tasks, ${ev['total_cost_usd']:.2f}\n")
     print(f"{'cell':28} {'resolved':>9} {'rate':>6} {'empty':>5} {'cost$':>7} {'agent_s':>8} {'gold@sel':>8} {'tests':>6}")

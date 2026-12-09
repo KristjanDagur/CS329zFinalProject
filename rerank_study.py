@@ -190,10 +190,11 @@ def blobs(repo, shas):
             text = raw[end + 1:end + 1 + size].decode('utf-8', errors='replace').replace('\r\n', '\n').replace('\r', '\n')
             _blob_cache[s] = (text, collections.Counter(words(text)))
             pos = end + 1 + size + 1
-        if len(_blob_cache) > 60000:
-            for k in list(_blob_cache)[:30000]:
-                del _blob_cache[k]
-    return {s: _blob_cache[s] for s in shas}
+    result = {s: _blob_cache[s] for s in shas}
+    if len(_blob_cache) > 60000:  # evict the oldest entries only after the requested ones are copied out
+        for k in list(_blob_cache)[:30000]:
+            del _blob_cache[k]
+    return result
 
 
 def listing(repo, commit):
