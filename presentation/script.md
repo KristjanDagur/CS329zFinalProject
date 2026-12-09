@@ -26,17 +26,17 @@ When the writer can only open the three chosen files, the choice matters. With S
 ## 8. File reranking without an agent (2:35, 25 s)
 To test that choice at scale, we reranked BM25's top fifty files on all 2,292 SWE-bench issues. Jev puts a changed file in its top five 92% of the time, against 68% for BM25. Luna and Sol are one to two points better, at three and fifty times Jev's cost. Rami will cover intent.
 
-## 9. Jev's confidence scores (3:00, 20 s)
-This is how confident Jev is on the intent test sets. The dashed line is our 0.96 threshold. On CLINC150, 77% of queries clear it; BANKING77 has a longer tail, so 61% clear it and the rest go to the agent.
+## 9. Jev's confidence scores (3:00, 25 s)
+This is how confident Jev is. The dashed line is our 0.96 threshold. On CLINC150, 77% of queries clear it; BANKING77 has a longer tail, so 61% clear it and the rest go to the agent. On SWE-bench we always take the top three files, and Jev's best file score is usually between 0.7 and 0.95.
 
-## 10. Intent classification (3:20, 25 s)
+## 10. Intent classification (3:25, 25 s)
 The answers Jev keeps are right 96.7% and 99.1% of the time. With Sol as the fallback, cost fell 59% on BANKING77 for a 0.68 point accuracy drop, and 75% on CLINC150 with no significant change.
 
-## 11. Fixed retrieval on BANKING77 (3:45, 15 s)
+## 11. Fixed retrieval on BANKING77 (3:50, 15 s)
 In an exploratory follow-up, one Sol call with eight retrieved examples matched the full agent's accuracy at an eighth of the cost.
 
-## 12. Summary (4:00, 25 s)
+## 12. Summary (4:05, 25 s)
 The savings were largest when Jev replaced a whole generative step. Its file choice only mattered when the writer was bound to it, and there it came within two points of an LLM reranker. The 0.96 threshold carried over to a new dataset and fallback model. Limits: our certification bound was 5.16%, just above the 5% target, and we ran one rollout per task.
 
-## 13. Questions (4:25)
+## 13. Questions (4:30)
 That's the talk. Next we'll show the demo, and then we're happy to take questions.

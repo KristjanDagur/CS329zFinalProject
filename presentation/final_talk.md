@@ -115,11 +115,11 @@ BM25 top 50 → reorder → is a changed file in the top 5? (hit@5, %)
 
 <!-- img-align: center -->
 
-## Jev's confidence on the intent test sets
+## Jev's confidence scores
 
 ![](figures/jev_scores.png)
 
-<!-- notes: This is how confident Jev is on the intent test sets. The dashed line is our 0.96 threshold. On CLINC150, 77% of queries clear it; BANKING77 has a longer tail, so 61% clear it and the rest go to the agent. -->
+<!-- notes: This is how confident Jev is. The dashed line is our 0.96 threshold. On CLINC150, 77% of queries clear it; BANKING77 has a longer tail, so 61% clear it and the rest go to the agent. On SWE-bench we always take the top three files, and Jev's best file score is usually between 0.7 and 0.95. -->
 
 ---
 
