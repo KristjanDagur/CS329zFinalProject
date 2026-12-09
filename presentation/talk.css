@@ -30,3 +30,31 @@
 .slide tr.hl td { font-weight: 600; }
 .slide table { width: auto !important; }
 .slide { font-size: 26px; }
+
+/* Larger, centred tables (revision 2) */
+.slide table { font-size: 31px; margin: 0.9em auto 0 auto; }
+.slide th, .slide td { padding: 13px 34px; }
+.slide p.note, .slide p.sub { text-align: center; }
+.slide p.note { font-size: 22px; margin-top: 1.1em; }
+.slide p.sub { font-size: 25px; color: #333; margin: 0.2em 0 0; }
+.slide .center-img { text-align: center; }
+.slide .center-img img { max-height: 340px; width: auto; }
+
+/* revision 2b */
+.slide table { font-size: 34px; }
+.slide th, .slide td { padding: 15px 36px; }
+.slide table.wide th, .slide table.wide td { padding: 13px 26px; }
+.slide thead tr:first-child th.grp { text-align: center; border-bottom: 1px solid #111; }
+.slide thead tr:first-child th:not(.grp) { border-bottom: none; }
+.slide thead tr + tr th { border-top: none; }
+.slide .center-img { margin-top: 0.6em; }
+.slide .center-img img { max-height: 285px; }
+
+/* revision 2c */
+.slide th, .slide td { white-space: nowrap; padding: 15px 30px; }
+.slide table.wide th, .slide table.wide td { padding: 11px 26px; }
+.slide.intent table { font-size: 29px; margin-top: 0.4em; }
+.slide.intent th, .slide.intent td { padding: 9px 34px; }
+.slide.intent .center-img { margin-top: 0.9em; }
+.slide.intent .center-img img { max-height: 255px; }
+.slide.intent .center-img img { display: block; margin: 0 auto; max-height: 340px; max-width: 100%; }
