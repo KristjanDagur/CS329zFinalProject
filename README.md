@@ -14,6 +14,8 @@
 
 **Exact next action.** Collect both studies, then run `verified_v4_analysis.py` / `rerank_study.py analyze`. Budget left on the key before collection: $103.80.
 
+**December 11 update (Ómar with Claude, `omar`).** v4 is complete: 800 runs on the 100 tasks (99 original plus the replacement task), 724 graded and 76 empty patches. A Docker Hub outage on December 9 stopped 468 runs before their agent started; they were rerun once as `v4b-` (`verified_v4_rerun.py`) under the frozen failure policy. Primary (retrieval-only writer, Jev vs BM25): Sol 81 vs 84 (p = 0.508), Luna 62 vs 55 (p = 0.189), not significant. Jev vs native explorer: 81 vs 83 and 62 vs 62, 61% and 27% cheaper. Excluding tasks with a run completed during the outage: Sol 72 vs 72 (87 tasks), Luna 53 vs 46 (86 tasks). `verified_v4_analysis.py` now takes per-run cost from the reconciled spend ledgers, because first-attempt `result.json` files counted reservations from calls killed in the outage that were never billed; spend is $36.71 (ledger matches the key). The results are in `report/final_report.tex` (Table 1, retrieval-only and failure-mode paragraphs) via `report/verified_v4_results.tex`. Next action: team confirms the authorship and AI-use statements, then submit the report PDF by December 11, 11:59 p.m. Pacific.
+
 # SWE-bench Verified v3 in the final report — December 8, 2026
 
 **Status.** Ómar with Claude merged `main` into `omar` (only `README.md` conflicted; both sections are kept) and put the v3 study into the [final report](report/final_report.tex) ([PDF](report/final_report.pdf)). No model calls or credits were used.
