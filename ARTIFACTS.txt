@@ -1,0 +1,48 @@
+CS329Z final project: artifacts behind the final report
+Repository: https://github.com/KristjanDagur/CS329zFinalProject
+Reproduction commands: README.md, sections 1-4
+
+REPORT AND PRESENTATION
+Final report (PDF)                       https://github.com/KristjanDagur/CS329zFinalProject/blob/main/report/final_report.pdf
+Final report (LaTeX source)              https://github.com/KristjanDagur/CS329zFinalProject/blob/main/report/final_report.tex
+Generated result macros (one per study)  https://github.com/KristjanDagur/CS329zFinalProject/tree/main/report
+Figures 1-3 with plotted values (JSON)   https://github.com/KristjanDagur/CS329zFinalProject/tree/main/report/figures
+Presentation slides (PDF)                https://github.com/KristjanDagur/CS329zFinalProject/blob/main/presentation/final_talk.pdf
+Presentation script                      https://github.com/KristjanDagur/CS329zFinalProject/blob/main/presentation/script.md
+Midway report                            https://github.com/KristjanDagur/CS329zFinalProject/blob/main/report/coding_midpoint.pdf
+
+SWE-BENCH VERIFIED, NORMAL AND RESTRICTED WRITERS (Table 2)
+Frozen protocol                          https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_protocol_v3.json
+Replacement-task amendment               https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_protocol_v3_replacement.json
+Run archive (1,386 runs) + checksum      https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_runs_v3.tar.xz   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_v3_archive.json
+Replacement-task runs (14) + checksum    https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_runs_v3_replacement.tar.xz   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_v3_replacement_archive.json
+Evidence (all statistics)                https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_v3_evidence.json
+Runner and analysis                      https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_probe_v3.py   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_v3_analysis.py
+
+SWE-BENCH VERIFIED, RETRIEVAL-ONLY WRITER (Table 2, Appendix Table 6)
+Frozen protocol                          https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_protocol_v4.json
+Run archive (800 runs, 468 infra-error records) + checksum   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_runs_v4.tar.xz   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_v4_archive.json
+Evidence (all statistics)                https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_v4_evidence.json
+Runner, rerun driver and analysis        https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_probe_v4.py   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_v4_rerun.py   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_v4_analysis.py
+
+FILE RERANKING WITHOUT AN AGENT (Table 3)
+Frozen protocol                          https://github.com/KristjanDagur/CS329zFinalProject/blob/main/rerank_protocol.json
+Paid call records + checksum             https://github.com/KristjanDagur/CS329zFinalProject/blob/main/rerank_calls.tar.xz   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/rerank_archive.json
+Evidence (all statistics)                https://github.com/KristjanDagur/CS329zFinalProject/blob/main/rerank_evidence.json
+Study and report scripts                 https://github.com/KristjanDagur/CS329zFinalProject/blob/main/rerank_study.py   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/rerank_report.py
+
+EARLIER CODING STUDIES (pilots, file-selection study, shortlist sweep: Appendix Table 7)
+Evidence                                 https://github.com/KristjanDagur/CS329zFinalProject/blob/main/coding_evidence.json   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/agent_runs_evidence.json   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/agent_runs_v3_evidence.json   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/verified_evidence.json
+File-selection, sweep and LLM selectors  https://github.com/KristjanDagur/CS329zFinalProject/blob/main/localization_evidence.json   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/localization_sweep_evidence.json   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/localization_llm_evidence.json
+
+INTENT CLASSIFICATION (Table 4, Figures 2-3)
+BANKING77 runs (Sol, Luna) + checksums   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/intent_runs.tar.xz   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/intent_runs_luna.tar.xz   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/intent_archives.json   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/intent_luna_archive.json
+BANKING77 evidence                       https://github.com/KristjanDagur/CS329zFinalProject/blob/main/intent_evidence.json   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/intent_luna_evidence.json
+CLINC150 runs (Sol, Luna) + checksums    https://github.com/KristjanDagur/CS329zFinalProject/blob/main/clinc_runs.tar.xz   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/clinc_runs_luna.tar.xz   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/clinc_archive.json   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/clinc_archive_luna.json
+CLINC150 evidence                        https://github.com/KristjanDagur/CS329zFinalProject/blob/main/clinc_evidence_test.json   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/clinc_evidence_luna_test.json
+CLINC150 replication guide               https://github.com/KristjanDagur/CS329zFinalProject/blob/main/docs/REPLICATE_CLINC150.md
+
+FIXED RETRIEVAL ON BANKING77 (Table 5)
+Design                                   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/docs/RETRIEVAL_EXPERIMENT.md
+Run archive + checksum                   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/retrieval_runs.tar.xz   https://github.com/KristjanDagur/CS329zFinalProject/blob/main/retrieval_archive.json
+Evidence                                 https://github.com/KristjanDagur/CS329zFinalProject/blob/main/retrieval_evidence.json
