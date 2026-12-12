@@ -39,6 +39,21 @@ def load():
             if key in runs:
                 raise RuntimeError(f'two completed attempts for {key}')
             runs[key] = r
+    # Cost comes from the reconciled spend ledgers, not result.json: first attempts wrote
+    # result.json while reservations from calls killed in the 06:50-08:50 outage were still
+    # open, so their accounted_cost_usd counts never-billed reservations. Those were later
+    # settled at 0 (note 'reconciled'); the ledgers match what the API key was charged.
+    spent = {}
+    for d in dirs:
+        entries = {}
+        for line in (d / 'spend_ledger.jsonl').read_text().splitlines():
+            e = json.loads(line)
+            entries[e['id']] = e
+        for e in entries.values():
+            spent[e['run_id']] = spent.get(e['run_id'], 0.0) + e['amount']
+    for r in runs.values():
+        r['result_cost_usd'] = r['accounted_cost_usd']
+        r['accounted_cost_usd'] = spent[r['run_id']]
     return runs
 
 
