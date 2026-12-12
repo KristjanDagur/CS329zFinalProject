@@ -1,0 +1,1 @@
+{"bytes":57176,"file":"verified_runs_v3_replacement.tar.xz","files":82,"sha256":"8c8f9166c4f4da70945a4eca3df42f77109dc6c891eb1205137bd68225b69d9f","contents":"runs/verified-v3-replacement: result.json, patch.diff, localization-*.json, events.jsonl and agent_prompt.json for the 14 runs of the replacement task (verified_protocol_v3_replacement.json), plus its spend ledger"}
